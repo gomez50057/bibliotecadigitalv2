@@ -1,7 +1,5 @@
 export const MAIN_NAV_LINKS = [
-  { href: "/", label: "Biblioteca", match: "/" },
-  { href: "/subir-documento", label: "Comparte documento", match: "/subir-documento" },
-  { href: "/validador/login", label: "Acceder", match: "/validador" },
+  { href: "/", label: "Biblioteca", match: "/" }
 ];
 
 export function isActivePath(pathname, match) {

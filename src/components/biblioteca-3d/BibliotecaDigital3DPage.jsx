@@ -8,7 +8,6 @@ import { libraryDocuments } from "@/data/libraryDocuments";
 import { chunkBooks } from "@/utils/chunkBooks";
 import { fuzzyIncludes, normalizeText, searchIncludes } from "@/utils/normalizeText";
 import BibliotecaDigitalLogo from "@/components/brand/BibliotecaDigitalLogo";
-import ContributionBanner from "@/components/contribution-banner/ContributionBanner";
 import DocumentDetailPanel from "./DocumentDetailPanel";
 import LibraryHeader, { LibraryFilters } from "./LibraryHeader";
 import Loading3D from "./Loading3D";
@@ -106,7 +105,7 @@ export default function BibliotecaDigital3DPage({
 
   const categoryOptions = useMemo(
     () => CATEGORY_KEYS.filter((category) =>
-      category === "ciudadanos" || documents.some((document) =>
+      documents.some((document) =>
         document.categoryKey === category
       )
     ),
@@ -115,7 +114,7 @@ export default function BibliotecaDigital3DPage({
 
   const subcategoryOptions = useMemo(
     () => (LIBRARY_TAXONOMY[filters.category] || []).filter((subcategory) =>
-      filters.category === "ciudadanos" || documents.some((document) =>
+      documents.some((document) =>
         document.subcategory === subcategory && documentMatchesFilters(document, filters, ["subcategory", "query"])
       )
     ),
@@ -147,7 +146,7 @@ export default function BibliotecaDigital3DPage({
     if (filters.query.trim()) return;
     setFilters((current) => {
       const nextCategoryOptions = CATEGORY_KEYS.filter((category) =>
-        category === "ciudadanos" || documents.some((document) =>
+        documents.some((document) =>
           document.categoryKey === category
         )
       );
@@ -156,7 +155,7 @@ export default function BibliotecaDigital3DPage({
         : nextCategoryOptions[0] || "";
       const categoryFilters = { ...current, category: nextCategory };
       const nextSubcategoryOptions = (LIBRARY_TAXONOMY[nextCategory] || []).filter((subcategory) =>
-        nextCategory === "ciudadanos" || documents.some((document) =>
+        documents.some((document) =>
           document.subcategory === subcategory && documentMatchesFilters(document, categoryFilters, ["subcategory"])
         )
       );
@@ -335,7 +334,6 @@ export default function BibliotecaDigital3DPage({
   return (
     <main className={styles.page} ref={searchRef}>
       <LibraryHeader />
-      <ContributionBanner />
 
       <section className={styles.libraryShell}>
         <div className={styles.roomTopbar}>
