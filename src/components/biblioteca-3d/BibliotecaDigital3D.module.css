@@ -538,7 +538,7 @@
 
 .categoryRail {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   border-block: 1px solid #d9d2d6;
 }
 
@@ -604,9 +604,9 @@
 .sceneFrame {
   position: relative;
   z-index: 5;
-  height: 1220px;
-  min-height: 1220px;
-  overflow: visible;
+  height: 1030px;
+  min-height: 1030px;
+  overflow: hidden;
   border: 0;
   border-radius: 0;
   background: #f5f3f5;
@@ -624,7 +624,7 @@
   position: relative;
   z-index: 3;
   width: 100% !important;
-  height: 100% !important;
+  height: 1220px !important;
 }
 
 .tooltipPortal {
@@ -703,7 +703,7 @@
 .pagination span {
   position: absolute;
   left: 50%;
-  bottom: 260px;
+  bottom: 22px;
   min-width: 118px;
   padding: 7px 12px;
   border: 1px solid rgba(201, 162, 74, 0.3);
@@ -1227,13 +1227,23 @@
   }
 
   .sceneFrame {
-    height: 1080px;
-    min-height: 940px;
+    height: auto;
+    min-height: 0;
+  }
+
+  .canvas {
+    display: none !important;
   }
 
   .listSceneFrame {
     height: auto;
     min-height: 0;
+  }
+
+  .listSceneFrame .lightBooks {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    min-height: 620px;
   }
 
   .detailPanel {
@@ -1277,6 +1287,13 @@
   .headerNav {
     width: 100%;
     margin-left: 0;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 2px;
+  }
+
+  .headerNav a {
+    flex: 0 0 auto;
   }
 
   .brandBlock > div p {
@@ -1612,6 +1629,129 @@
 
   .panelActions {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 480px) {
+  .libraryShell {
+    width: calc(100% - 16px);
+    padding-top: 14px;
+  }
+
+  .roomTopbar {
+    margin-bottom: 18px;
+    padding: 18px 14px;
+  }
+
+  .roomEyebrow {
+    font-size: 0.66rem;
+    letter-spacing: 0.2em;
+  }
+
+  .roomTopbar h1 {
+    font-size: 1.38rem;
+  }
+
+  .roomTitleLine em {
+    font-size: 0.88rem;
+    white-space: normal;
+  }
+
+  .roomSlash {
+    font-size: 2rem;
+  }
+
+  .roomIntro > strong {
+    font-size: 0.78rem;
+    letter-spacing: 0.1em;
+  }
+
+  .roomStats {
+    align-items: stretch;
+  }
+
+  .documentCounter,
+  .modeDropdown {
+    width: 100%;
+  }
+
+  .modeDropdown summary {
+    justify-content: center;
+  }
+
+  .modeMenu {
+    right: auto;
+    left: 0;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .filterPanel {
+    padding: 10px;
+  }
+
+  .selectRow {
+    grid-template-columns: 1fr;
+  }
+
+  .selectRow select,
+  .selectRow select:nth-child(3),
+  .selectRow select:nth-child(4) {
+    grid-column: auto;
+    min-height: 42px;
+  }
+
+  .chips {
+    align-items: stretch;
+  }
+
+  .filterCount {
+    flex-basis: 100%;
+  }
+
+  .chips button {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  .subcategoryBar {
+    min-height: 48px;
+  }
+
+  .subcategoryBar > span {
+    display: none;
+  }
+
+  .lightBooks {
+    grid-template-columns: 1fr;
+    padding: 12px 10px 78px;
+  }
+
+  .lightBooks .mobileBookCover {
+    min-height: 220px;
+  }
+
+  .compactTable td {
+    grid-template-columns: 78px minmax(0, 1fr);
+    gap: 7px;
+    padding: 7px 3px;
+  }
+
+  .compactTable td::before {
+    font-size: 0.56rem;
+  }
+
+  .pagination,
+  .listPagination {
+    align-self: stretch;
+    justify-content: center;
+    width: auto;
+    margin: 8px;
+  }
+
+  .detailPanel {
+    height: 94dvh;
+    padding: 24px 16px 28px;
   }
 }
 

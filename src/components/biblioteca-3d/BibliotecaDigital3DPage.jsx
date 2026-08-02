@@ -80,7 +80,7 @@ export default function BibliotecaDigital3DPage({
   };
 
   useEffect(() => {
-    const desktop = window.matchMedia("(min-width: 701px)");
+    const desktop = window.matchMedia("(min-width: 1041px)");
     const sync = () => setRender3D(desktop.matches);
     sync();
     desktop.addEventListener("change", sync);
@@ -195,7 +195,7 @@ export default function BibliotecaDigital3DPage({
 
   const show3D = render3D && !accessibleMode && !compactMode;
   const showCompact = compactMode;
-  const viewMode = compactMode ? "lista" : accessibleMode ? "portadas" : "librero";
+  const viewMode = compactMode ? "lista" : accessibleMode || !render3D ? "portadas" : "librero";
   const activeFilterCount = [
     filters.query.trim(),
     filters.category,
