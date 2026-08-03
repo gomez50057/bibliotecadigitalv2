@@ -24,7 +24,7 @@ function distance(a, b) {
 }
 
 function closeEnough(term, word) {
-  if (word.includes(term) || term.includes(word)) return true;
+  if (word.includes(term)) return true;
   if (term.length < 4 || word.length < 4) return false;
   return distance(term, word) <= Math.max(1, Math.floor(term.length * 0.28));
 }
@@ -54,7 +54,7 @@ export function searchIncludes(value = "", query = "") {
 }
 
 function searchTermMatches(term, word) {
-  if (word.includes(term) || term.includes(word)) return true;
+  if (word.includes(term)) return true;
   if (term.length < 3 || word.length < 3) return false;
   if (term[0] !== word[0]) return false;
   if (Math.abs(term.length - word.length) > 2) return false;
