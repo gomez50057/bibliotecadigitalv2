@@ -338,13 +338,28 @@ export default function BibliotecaDigital3DPage({
       <section className={styles.libraryShell}>
         <div className={styles.roomTopbar}>
           <div className={styles.roomIntro}>
-            <span className={styles.roomEyebrow}>Explora los</span>
-            <div className={styles.roomTitleLine}>
-              <h1>Instrumentos</h1>
-              <span className={styles.roomSlash} aria-hidden="true">/</span>
-              <em><span>de la</span> Biblioteca Digital</em>
+            <span className={styles.roomEyebrow}>Consulta y conocimiento</span>
+            <h1 className={styles.roomHeading}>
+              <strong>Biblioteca</strong>
+              <em>Digital <span>de Planeación</span></em>
+            </h1>
+            <div className={styles.roomDetails}>
+              <div className={styles.roomFact}>
+                <svg aria-hidden="true" viewBox="0 0 24 24">
+                  <path d="M6 2.8h8.2L19 7.6v13.6H6V2.8Z" />
+                  <path d="M14 3v5h5M9 12h7M9 15h7M9 18h5" />
+                </svg>
+                <p>Es un espacio de consulta y conocimiento que reúne instrumentos de planeación estatal, regional, metropolitana y municipal.</p>
+              </div>
+              <div className={styles.roomFact}>
+                <svg aria-hidden="true" viewBox="0 0 24 24">
+                  <circle cx="10.5" cy="10.5" r="6.5" />
+                  <path d="m15.5 15.5 5 5" />
+                </svg>
+                <p>Facilita a la ciudadanía el acceso a información útil, confiable y organizada para comprender las estrategias que orientan el desarrollo del territorio.</p>
+              </div>
+              <a className={styles.collectionLink} href="#coleccion">Explora la colección <span aria-hidden="true">→</span></a>
             </div>
-            <strong>De planeación</strong>
           </div>
           <div className={styles.roomStats}>
             <div className={styles.documentCounter} aria-label={`${documents.length} documentos`}>
@@ -397,7 +412,7 @@ export default function BibliotecaDigital3DPage({
           allowAllCategories={!initialCategory}
         />
 
-        <nav className={styles.categoryRail} aria-label="Categorías del acervo">
+        <nav id="coleccion" className={styles.categoryRail} aria-label="Categorías del acervo">
           {categoryOptions.map((category, index) => (
             <button
               key={category}
