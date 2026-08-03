@@ -68,7 +68,27 @@
 }
 
 @media (max-width: 720px) {
-  .footerRedes {
+  .footer {
     flex-direction: column;
+    gap: 30px;
+    padding: 32px 20px;
+  }
+
+  .footerRedes {
+    justify-content: center;
+    gap: 28px;
+    width: 100%;
+  }
+
+  .footerContacto {
+    width: 100%;
+  }
+
+  .footerContactoTxt {
+    width: min(100%, 360px);
+  }
+
+  .footerContactoTxt p {
+    overflow-wrap: anywhere;
   }
 }

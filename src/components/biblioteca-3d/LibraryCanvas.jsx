@@ -78,7 +78,7 @@ function StaticShelves({ activeCategory, documents }) {
           ? shelfCategoryKeys.length === 1 ? CATEGORY_LABELS[shelfCategoryKeys[0]] : "Acervo mixto"
           : CATEGORY_LABELS[activeCategory] || "Acervo";
         const sectionLabel = active
-          ? subcategories.length === 1 ? SUBCATEGORY_LABELS[subcategories[0]] : "Varias subcategorias"
+          ? subcategories.length === 1 ? SUBCATEGORY_LABELS[subcategories[0]] : "Todas las subcategorías"
           : "Disponible";
         return (
           <group key={shelfY}>
