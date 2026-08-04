@@ -32,15 +32,15 @@ function latestYear(value) {
 }
 
 function documentSearchText(document) {
-  return normalizeText([
-    document.title,
-    document.categoryKey,
-    CATEGORY_LABELS[document.categoryKey],
-    document.subcategory,
-    SUBCATEGORY_LABELS[document.subcategory],
-    document.year,
-    document.booksIndex
-  ].join(" "));
+  return normalizeText(document.title);
+}
+
+function searchRank(document, query) {
+  const normalizedQuery = normalizeText(query);
+  const title = normalizeText(document.title);
+  if (title === normalizedQuery) return 0;
+  if (title.includes(normalizedQuery)) return 1;
+  return 2;
 }
 
 function documentMatchesFilters(document, filters, ignoredFilters = []) {
@@ -136,6 +136,10 @@ export default function BibliotecaDigital3DPage({
       return documentMatchesFilters(document, filters);
     });
     return [...result].sort((a, b) => {
+      if (query) {
+        const rankDifference = searchRank(a, query) - searchRank(b, query);
+        if (rankDifference) return rankDifference;
+      }
       if (filters.order === "title") return a.title.localeCompare(b.title, "es");
       if (filters.order === "oldest") return latestYear(a.year) - latestYear(b.year);
       return latestYear(b.year) - latestYear(a.year);

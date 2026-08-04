@@ -49,7 +49,6 @@ export function LibraryFilters({
   const suggestions = query
     ? autocompleteDocuments
       .filter((document) => searchIncludes(document.searchText, query) && normalizeText(document.title) !== query)
-      .slice(0, 7)
     : [];
   const update = (key) => (event) => setFilters((current) => ({
     ...current,
