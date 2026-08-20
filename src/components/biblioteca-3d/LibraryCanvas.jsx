@@ -26,6 +26,12 @@ const BOOK_ROTATIONS = [-0.018, 0.008, 0, 0.014, -0.01, 0.018];
 const BOOK_COLORS = ["#566456", "#f2efe7", "#6b5d4b", "#7d1735", "#4f665b", "#9a805f"];
 const PAGE_LINE_OFFSETS = [-0.3, -0.18, -0.06, 0.06, 0.18, 0.3];
 
+function shelfPositions(documents) {
+  if (!documents.length) return [];
+  const shelfCount = Math.min(SHELF_Y.length, Math.ceil(documents.length / BOOKS_PER_SHELF));
+  return SHELF_Y.slice(0, shelfCount);
+}
+
 function useTiledTexture(src, repeatX, repeatY, colorSpace = THREE.SRGBColorSpace) {
   const source = useTexture(src);
   return useMemo(() => {
@@ -62,14 +68,15 @@ function useBookTexture() {
   }, []);
 }
 
-function StaticShelves({ activeCategory, documents }) {
+function StaticShelves({ activeCategory, documents, showShelfLabels = true }) {
   const woodMap = useTiledTexture(WOOD, 4.4, 1);
   const woodBump = useTiledTexture(WOOD, 4.4, 1, THREE.NoColorSpace);
   const woodProps = { map: woodMap, bumpMap: woodBump, bumpScale: 0.04, roughness: 0.42, metalness: 0.02 };
+  const shelfYPositions = shelfPositions(documents);
 
   return (
     <group position={[0, 0.05, -0.22]}>
-      {SHELF_Y.map((shelfY, index) => {
+      {shelfYPositions.map((shelfY, index) => {
         const shelfDocuments = documents.slice(index * BOOKS_PER_SHELF, (index + 1) * BOOKS_PER_SHELF);
         const active = shelfDocuments.length > 0;
         const shelfCategoryKeys = [...new Set(shelfDocuments.map((document) => document.categoryKey))];
@@ -98,38 +105,42 @@ function StaticShelves({ activeCategory, documents }) {
                 <BrassMaterial roughness={0.34} />
               </RoundedBox>
             ))}
-            <RoundedBox position={[0, shelfY + 7.95, 1.02]} args={[9.2, 1.4, 0.12]} radius={0.18} smoothness={8} castShadow>
-              <meshStandardMaterial color="#8a1736" roughness={0.7} metalness={0.01} />
-            </RoundedBox>
-            <RoundedBox position={[0, shelfY + 7.95, 1.095]} args={[9.08, 1.28, 0.055]} radius={0.16} smoothness={8}>
-              <meshStandardMaterial color="#fbfaf7" roughness={0.8} metalness={0} />
-            </RoundedBox>
-            <Text
-              position={[0, shelfY + 8.17, 1.18]}
-              fontSize={Math.min(0.44, 7.4 / categoryLabel.length)}
-              color="#8a1736"
-              maxWidth={7.4}
-              whiteSpace="nowrap"
-              anchorX="center"
-              anchorY="middle"
-              textAlign="center"
-              letterSpacing={0.1}
-            >
-              {categoryLabel.toUpperCase()}
-            </Text>
-            <Text
-              position={[0, shelfY + 7.73, 1.182]}
-              fontSize={Math.min(0.23, 6.6 / sectionLabel.length)}
-              color="#8a1736"
-              maxWidth={7.4}
-              whiteSpace="nowrap"
-              anchorX="center"
-              anchorY="middle"
-              textAlign="center"
-              letterSpacing={0.055}
-            >
-              {sectionLabel.toUpperCase()}
-            </Text>
+            {showShelfLabels && (
+              <>
+                <RoundedBox position={[0, shelfY + 7.95, 1.02]} args={[9.2, 1.4, 0.12]} radius={0.18} smoothness={8} castShadow>
+                  <meshStandardMaterial color="#8a1736" roughness={0.7} metalness={0.01} />
+                </RoundedBox>
+                <RoundedBox position={[0, shelfY + 7.95, 1.095]} args={[9.08, 1.28, 0.055]} radius={0.16} smoothness={8}>
+                  <meshStandardMaterial color="#fbfaf7" roughness={0.8} metalness={0} />
+                </RoundedBox>
+                <Text
+                  position={[0, shelfY + 8.17, 1.18]}
+                  fontSize={Math.min(0.44, 7.4 / categoryLabel.length)}
+                  color="#8a1736"
+                  maxWidth={7.4}
+                  whiteSpace="nowrap"
+                  anchorX="center"
+                  anchorY="middle"
+                  textAlign="center"
+                  letterSpacing={0.1}
+                >
+                  {categoryLabel.toUpperCase()}
+                </Text>
+                <Text
+                  position={[0, shelfY + 7.73, 1.182]}
+                  fontSize={Math.min(0.23, 6.6 / sectionLabel.length)}
+                  color="#8a1736"
+                  maxWidth={7.4}
+                  whiteSpace="nowrap"
+                  anchorX="center"
+                  anchorY="middle"
+                  textAlign="center"
+                  letterSpacing={0.055}
+                >
+                  {sectionLabel.toUpperCase()}
+                </Text>
+              </>
+            )}
             <pointLight
               position={[0, shelfY - 0.16, 1.32]}
               color="#edc97a"
@@ -144,7 +155,7 @@ function StaticShelves({ activeCategory, documents }) {
   );
 }
 
-function Book({ document, index, shelfIndex, selected, onSelect, tooltipPortal }) {
+function Book({ document, index, shelfIndex, shelfY, selected, onSelect, tooltipPortal }) {
   const ref = useRef(null);
   const scaleRef = useRef(new THREE.Vector3(1, 1, 1));
   const [hovered, setHovered] = useState(false);
@@ -153,7 +164,7 @@ function Book({ document, index, shelfIndex, selected, onSelect, tooltipPortal }
   const height = BOOK_HEIGHTS[visualIndex % BOOK_HEIGHTS.length];
   const depth = 0.44 + (visualIndex % 3) * 0.025;
   const x = -9.15 + index * 1.68;
-  const baseY = SHELF_Y[shelfIndex] + height / 2 - 0.34;
+  const baseY = shelfY + height / 2 - 0.34;
   const baseRotation = BOOK_ROTATIONS[visualIndex % BOOK_ROTATIONS.length];
   const active = hovered || selected;
   const targetY = selected ? baseY + 0.12 : hovered ? baseY + 0.09 : baseY;
@@ -311,7 +322,8 @@ function Book({ document, index, shelfIndex, selected, onSelect, tooltipPortal }
   );
 }
 
-function Scene({ documents, activeCategory, selectedDocument, onSelect, tooltipPortal }) {
+function Scene({ documents, activeCategory, selectedDocument, onSelect, tooltipPortal, showShelfLabels }) {
+  const shelfYPositions = shelfPositions(documents);
   return (
     <>
       <mesh position={[0, 0, -1.15]}>
@@ -333,19 +345,20 @@ function Scene({ documents, activeCategory, selectedDocument, onSelect, tooltipP
       />
       <spotLight position={[-5, 4.6, 5]} angle={0.7} penumbra={1} intensity={1.6} color="#a9d9f0" />
       <spotLight position={[0, 5.5, -1]} angle={0.68} penumbra={1} intensity={1.15} color="#d1a958" />
-      <StaticShelves activeCategory={activeCategory} documents={documents} />
+      <StaticShelves activeCategory={activeCategory} documents={documents} showShelfLabels={showShelfLabels} />
       {documents.map((document, index) => (
         <Book
           key={document.id}
           document={document}
           index={index % BOOKS_PER_SHELF}
           shelfIndex={Math.floor(index / BOOKS_PER_SHELF)}
+          shelfY={shelfYPositions[Math.floor(index / BOOKS_PER_SHELF)] ?? SHELF_Y[0]}
           selected={selectedDocument?.id === document.id}
           onSelect={onSelect}
           tooltipPortal={tooltipPortal}
         />
       ))}
-      <ContactShadows position={[0, -7.55, 0.5]} opacity={0.24} scale={25} blur={2.6} far={5} resolution={512} color="#3b2118" />
+      {shelfYPositions.length > 0 && <ContactShadows position={[0, shelfYPositions[shelfYPositions.length - 1] - 0.75, 0.5]} opacity={0.24} scale={25} blur={2.6} far={5} resolution={512} color="#3b2118" />}
       <Environment resolution={256}>
         <Lightformer intensity={2.4} color="#fff0d5" position={[0, 5, 3]} scale={[7, 2, 1]} rotation-x={Math.PI / 2} />
         <Lightformer intensity={1.8} color="#b7dff0" position={[-6, 0, 2]} scale={[2, 6, 1]} rotation-y={Math.PI / 2} />
