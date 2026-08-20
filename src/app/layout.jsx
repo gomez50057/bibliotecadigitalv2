@@ -1,6 +1,7 @@
 import { Montserrat } from "next/font/google";
 import Footer from '@/components/shared/Footer';
 import GoogleAnalytics from '@/components/shared/GoogleAnalytics';
+import AuthProvider from '@/components/auth/AuthProvider';
 import "./globals.css";
 
 const montserrat = Montserrat({
@@ -55,7 +56,7 @@ export default function RootLayout({ children }) {
     <html lang="es" className={montserrat.variable}>
       <GoogleAnalytics />
       <body>
-        {children}
+        <AuthProvider>{children}</AuthProvider>
         <Footer />
       </body>
     </html>

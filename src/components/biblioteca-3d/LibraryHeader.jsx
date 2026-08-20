@@ -6,10 +6,12 @@ import BibliotecaDigitalLogo from "@/components/brand/BibliotecaDigitalLogo";
 import { isActivePath, MAIN_NAV_LINKS } from "@/config/navigation";
 import { CATEGORY_LABELS, SUBCATEGORY_LABELS } from "@/config/taxonomy";
 import { normalizeText, searchIncludes } from "@/utils/normalizeText";
+import { useAuth } from "@/components/auth/AuthProvider";
 import styles from "./BibliotecaDigital3D.module.css";
 
-export default function LibraryHeader() {
+export default function LibraryHeader({ onOpenAuth }) {
   const pathname = usePathname();
+  const { user, logout } = useAuth();
 
   return (
     <header className={styles.header}>
@@ -27,6 +29,16 @@ export default function LibraryHeader() {
             </Link>
           ))}
         </nav>
+        <div className={styles.headerAccount}>
+          {user ? (
+            <>
+              <span className={styles.accountUser} title={user.email}>Hola, {user.name.split(" ")[0]}</span>
+              <button type="button" className={styles.accountButton} onClick={logout}>Cerrar sesión</button>
+            </>
+          ) : (
+            <button type="button" className={styles.accountButton} onClick={onOpenAuth}>Iniciar sesión</button>
+          )}
+        </div>
       </div>
     </header>
   );

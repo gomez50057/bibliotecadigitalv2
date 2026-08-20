@@ -5,10 +5,15 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CATEGORY_LABELS, LIBRARY_TAXONOMY, SUBCATEGORY_LABELS } from "@/config/taxonomy";
 import { libraryDocuments } from "@/data/libraryDocuments";
+import { MONTHLY_RECOMMENDATION } from "@/config/monthlyRecommendation";
+import { getMostConsulted, trackDocumentView } from "@/lib/analyticsApi";
 import { chunkBooks } from "@/utils/chunkBooks";
 import { fuzzyIncludes, normalizeText, searchIncludes } from "@/utils/normalizeText";
 import BibliotecaDigitalLogo from "@/components/brand/BibliotecaDigitalLogo";
+import AuthPanel from "@/components/auth/AuthPanel";
+import { useAuth } from "@/components/auth/AuthProvider";
 import DocumentDetailPanel from "./DocumentDetailPanel";
+import DocumentInsightsSection from "./DocumentInsightsSection";
 import LibraryHeader, { LibraryFilters } from "./LibraryHeader";
 import Loading3D from "./Loading3D";
 import styles from "./BibliotecaDigital3D.module.css";
@@ -17,6 +22,19 @@ const LibraryCanvas = dynamic(() => import("./LibraryCanvas"), {
   ssr: false,
   loading: () => null
 });
+
+function hasResetTokenInLocation() {
+  const queryToken = new URLSearchParams(window.location.search).get("reset");
+  const hashToken = new URLSearchParams(window.location.hash.replace(/^#/, "")).get("reset");
+  return Boolean(hashToken || queryToken);
+}
+
+function clearResetTokenFromLocation() {
+  const url = new URL(window.location.href);
+  url.searchParams.delete("reset");
+  url.hash = "";
+  window.history.replaceState(null, "", `${url.pathname}${url.search}`);
+}
 
 const CATEGORY_KEYS = Object.keys(LIBRARY_TAXONOMY);
 const defaultFilters = (category = "planes") => ({ query: "", category, subcategory: "", year: "", order: "recent", recent: false });
@@ -69,9 +87,38 @@ export default function BibliotecaDigital3DPage({
   const [render3D, setRender3D] = useState(false);
   const [accessibleMode, setAccessibleMode] = useState(false);
   const [compactMode, setCompactMode] = useState(false);
+  const [showFavorites, setShowFavorites] = useState(false);
+  const [authMode, setAuthMode] = useState(null);
+  const [mostConsulted, setMostConsulted] = useState([]);
+  const [analyticsLoading, setAnalyticsLoading] = useState(true);
   const searchRef = useRef(null);
+  const sceneRef = useRef(null);
   const tooltipPortal = useRef(null);
   const modeDropdownRef = useRef(null);
+  const trackedViews = useRef(new Set());
+  const { user, favorites, isFavorite, toggleFavorite } = useAuth();
+
+  useEffect(() => {
+    if (hasResetTokenInLocation()) setAuthMode("reset");
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    setAnalyticsLoading(true);
+    getMostConsulted()
+      .then((result) => active && setMostConsulted(result.documents || []))
+      .catch(() => active && setMostConsulted([]))
+      .finally(() => active && setAnalyticsLoading(false));
+    return () => { active = false; };
+  }, [documents]);
+
+  const rankedDocuments = useMemo(
+    () => mostConsulted.map((item) => {
+      const localDocument = documents.find((document) => document.id === item.id);
+      return localDocument ? { ...localDocument, views: item.views } : item;
+    }),
+    [documents, mostConsulted]
+  );
 
   const clearDocumentUrl = () => {
     const url = new URL(window.location.href);
@@ -186,19 +233,22 @@ export default function BibliotecaDigital3DPage({
     setPage(0);
   }, [initialFilters, initialCategory, documents]);
 
-  const activeDocuments = useMemo(
-    () => {
-      if (isSearching) return filtered;
-      return filtered.filter((document) =>
-        (!activeCategory || document.categoryKey === activeCategory)
-        && (!activeSubcategory || document.subcategory === activeSubcategory)
-      );
-    },
-    [filtered, activeCategory, activeSubcategory, isSearching]
-  );
+  const activeDocuments = useMemo(() => {
+    if (showFavorites) {
+      const favoriteIds = new Set(favorites.map((favorite) => favorite.id));
+      const favoriteSource = isSearching ? filtered : documents;
+      return favoriteSource.filter((document) => favoriteIds.has(document.id));
+    }
+    if (isSearching) return filtered;
+    return filtered.filter((document) =>
+      (!activeCategory || document.categoryKey === activeCategory)
+      && (!activeSubcategory || document.subcategory === activeSubcategory)
+    );
+  }, [documents, filtered, activeCategory, activeSubcategory, isSearching, showFavorites, favorites]);
 
   const show3D = render3D && !accessibleMode && !compactMode;
   const showCompact = compactMode;
+  const showFavoriteGate = showFavorites && !user;
   const viewMode = compactMode ? "lista" : accessibleMode || !render3D ? "portadas" : "librero";
   const activeFilterCount = [
     filters.query.trim(),
@@ -248,6 +298,13 @@ export default function BibliotecaDigital3DPage({
 
   const selectDocument = (document, updateUrl = true) => {
     setSelectedDocument(document);
+    if (document && !trackedViews.current.has(document.id)) {
+      trackedViews.current.add(document.id);
+      trackDocumentView(document)
+        .then(() => getMostConsulted())
+        .then((result) => setMostConsulted(result.documents || []))
+        .catch(() => {});
+    }
     if (!updateUrl) return;
     const url = new URL(window.location.href);
     if (!document) {
@@ -297,6 +354,16 @@ export default function BibliotecaDigital3DPage({
     clearDocumentUrl();
   };
 
+  const focusScene = () => {
+    window.requestAnimationFrame(() => {
+      const scene = sceneRef.current;
+      if (!scene) return;
+      const bounds = scene.getBoundingClientRect();
+      const target = window.scrollY + bounds.top + bounds.height / 2 - window.innerHeight / 2 - 190;
+      window.scrollTo({ top: Math.max(0, target), behavior: "smooth" });
+    });
+  };
+
   useEffect(() => {
     const documentId = new URLSearchParams(window.location.search).get("doc");
     if (!documentId) return;
@@ -311,18 +378,22 @@ export default function BibliotecaDigital3DPage({
   }, [documents, pageSize]);
 
   const chooseCategory = (category) => {
+    setShowFavorites(false);
     setActiveCategory(category);
     setFilters((current) => ({ ...current, category, subcategory: "" }));
+    focusScene();
   };
 
   const quickFilter = (value) => {
     if (value === "clear") {
+      setShowFavorites(false);
       setFilters(initialFilters);
       setActiveSubcategory("");
       setActiveCategory(initialFilters.category);
       setPage(0);
       return;
     }
+    setShowFavorites(false);
     if (value === "recent") {
       setFilters((current) => ({ ...current, order: "recent", recent: true }));
       return;
@@ -335,9 +406,33 @@ export default function BibliotecaDigital3DPage({
     setFilters((current) => ({ ...current, category: nextCategory || initialFilters.category, subcategory: value }));
   };
 
+  const openFavorites = () => {
+    setShowFavorites(true);
+    setSelectedDocument(null);
+    setPage(0);
+    focusScene();
+  };
+
+  const handleFavorite = async (document) => {
+    if (!user) {
+      setAuthMode("login");
+      return;
+    }
+    try {
+      await toggleFavorite(document);
+    } catch {
+      setAuthMode("login");
+    }
+  };
+
+  const closeAuthPanel = () => {
+    setAuthMode(null);
+    clearResetTokenFromLocation();
+  };
+
   return (
     <main className={styles.page} ref={searchRef}>
-      <LibraryHeader />
+      <LibraryHeader onOpenAuth={() => setAuthMode("login")} />
 
       <section className={styles.libraryShell}>
         <div className={styles.roomTopbar}>
@@ -426,9 +521,16 @@ export default function BibliotecaDigital3DPage({
               <span>0{index + 1}</span>{CATEGORY_LABELS[category]}
             </button>
           ))}
+          <button
+            className={showFavorites ? styles.categoryActive : styles.favoriteRailButton}
+            onClick={openFavorites}
+            aria-current={showFavorites ? "page" : undefined}
+          >
+            <span>07</span>Favoritos
+          </button>
         </nav>
 
-        <div className={styles.subcategoryBar}>
+        {!showFavorites && <div className={styles.subcategoryBar}>
           <span>Subcategoría</span>
           <button
             className={!activeSubcategory ? styles.subcategoryActive : ""}
@@ -448,14 +550,15 @@ export default function BibliotecaDigital3DPage({
               {SUBCATEGORY_LABELS[subcategory]}
             </button>
           ))}
-        </div>
+        </div>}
 
-        <div className={`${styles.sceneFrame} ${!show3D ? styles.listSceneFrame : ""}`}>
-          {show3D && <Loading3D />}
-          {show3D && (
+        <div ref={sceneRef} className={`${styles.sceneFrame} ${!show3D ? styles.listSceneFrame : ""} ${showFavoriteGate ? styles.favoriteSceneFrame : ""}`}>
+          {show3D && !showFavoriteGate && <Loading3D />}
+          {show3D && !showFavoriteGate && (
             <LibraryCanvas
               documents={visibleDocuments}
               activeCategory={activeCategory}
+              showShelfLabels={!showFavorites}
               selectedDocument={selectedDocument}
               onSelect={selectDocument}
               tooltipPortal={tooltipPortal}
@@ -463,7 +566,19 @@ export default function BibliotecaDigital3DPage({
           )}
           <div ref={tooltipPortal} className={styles.tooltipPortal} />
 
-          {showCompact && (
+          {showFavoriteGate && (
+            <div className={styles.favoriteGate}>
+              <span className={styles.favoriteGateIcon} aria-hidden="true">♥</span>
+              <h2>Tu apartado de favoritos</h2>
+              <p>Para ser parte de esta estrategia regístrate o inicia sesión para tener tu apartado de documentos de planeación favoritos.</p>
+              <div className={styles.favoriteGateActions}>
+                <button type="button" onClick={() => setAuthMode("register")}>Registrarme</button>
+                <button type="button" className={styles.favoriteGateSecondary} onClick={() => setAuthMode("login")}>Iniciar sesión</button>
+              </div>
+            </div>
+          )}
+
+          {showCompact && !showFavoriteGate && (
             <div className={styles.compactTable} aria-label="Documentos en modo compacto">
               <table>
                 <thead>
@@ -493,7 +608,7 @@ export default function BibliotecaDigital3DPage({
             </div>
           )}
 
-          {!showCompact && (
+          {!showCompact && !showFavoriteGate && (
             <div className={`${styles.mobileBooks} ${!show3D ? styles.lightBooks : ""}`} aria-label="Libros visibles">
               {visibleDocuments.map((document) => (
                 <button key={document.id} onClick={() => selectDocument(document)}>
@@ -512,12 +627,12 @@ export default function BibliotecaDigital3DPage({
             </div>
           )}
 
-          {!visibleDocuments.length && (
+          {!visibleDocuments.length && !showFavoriteGate && (
             <div className={styles.emptyState}>
               <span>⌕</span>
-              <h2>{emptyTitle}</h2>
-              <p>{activeFilterCount ? `${activeFilterText} estar limitando la vista.` : "Prueba otra categoría con documentos disponibles."}</p>
-              {activeFilterCount > 0 && <button type="button" onClick={() => quickFilter("clear")}>Limpiar filtros</button>}
+              <h2>{showFavorites ? "Aún no tienes documentos favoritos" : emptyTitle}</h2>
+              <p>{showFavorites ? "Abre un documento y pulsa Guardar en favoritos para verlo aquí." : activeFilterCount ? `${activeFilterText} estar limitando la vista.` : "Prueba otra categoría con documentos disponibles."}</p>
+              {!showFavorites && activeFilterCount > 0 && <button type="button" onClick={() => quickFilter("clear")}>Limpiar filtros</button>}
               <div className={styles.emptyCategories}>
                 {categoryCounts.filter((category) => category.total > 0).map((category) => (
                   <button key={category.key} type="button" onClick={() => chooseCategory(category.key)}>
@@ -528,7 +643,7 @@ export default function BibliotecaDigital3DPage({
             </div>
           )}
 
-          <div className={`${styles.pagination} ${!show3D ? styles.listPagination : ""}`}>
+          {!showFavoriteGate && <div className={`${styles.pagination} ${!show3D ? styles.listPagination : ""}`}>
             <button disabled={page === 0} onClick={() => setPage((current) => Math.max(0, current - 1))} aria-label="Página anterior">
               <svg aria-hidden="true" viewBox="0 0 24 24" className={styles.paginationIcon}>
                 <path d="m15 18-6-6 6-6" />
@@ -540,7 +655,7 @@ export default function BibliotecaDigital3DPage({
                 <path d="m9 18 6-6-6-6" />
               </svg>
             </button>
-          </div>
+          </div>}
         </div>
 
         <div className={styles.accessibleList}>
@@ -557,10 +672,29 @@ export default function BibliotecaDigital3DPage({
         {selectedDocument && (
           <>
             <motion.div className={styles.backdrop} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={closeDocument} />
-            <DocumentDetailPanel document={selectedDocument} onClose={closeDocument} shareUrl={shareUrl} />
+            <DocumentDetailPanel
+              document={selectedDocument}
+              onClose={closeDocument}
+              shareUrl={shareUrl}
+              isFavorite={isFavorite(selectedDocument.id)}
+              onToggleFavorite={() => handleFavorite(selectedDocument)}
+              onOpenAuth={() => setAuthMode("login")}
+            />
           </>
         )}
       </AnimatePresence>
+
+      {authMode && (
+        <AuthPanel mode={authMode} onModeChange={setAuthMode} onClose={closeAuthPanel} />
+      )}
+
+      <DocumentInsightsSection
+        documents={documents}
+        mostConsulted={rankedDocuments}
+        loading={analyticsLoading}
+        recommendation={MONTHLY_RECOMMENDATION}
+        onSelectDocument={selectDocument}
+      />
 
     </main>
   );

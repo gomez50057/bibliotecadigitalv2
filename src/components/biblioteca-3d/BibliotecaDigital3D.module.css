@@ -54,6 +54,38 @@
   color: #fff;
 }
 
+.headerAccount {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-left: 4px;
+}
+
+.accountUser {
+  max-width: 150px;
+  overflow: hidden;
+  color: #5e5257;
+  font-size: .68rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.accountButton {
+  min-height: 34px;
+  padding: 8px 11px;
+  border: 1px solid #8a0f2e;
+  border-radius: 8px;
+  background: #fff;
+  color: #7d1735;
+  cursor: pointer;
+  font: inherit;
+  font-size: .68rem;
+  font-weight: 750;
+}
+
+.accountButton:hover { background: #8a0f2e; color: #fff; }
+
 .brandBlock > div p,
 .brandBlock > div span,
 .brandBlock > div small {
@@ -629,6 +661,8 @@
   box-shadow: inset 0 -2px #8a0f2e;
 }
 
+.categoryRail .favoriteRailButton { color: #8a0f2e; font-weight: 800; }
+
 .subcategoryBar {
   display: flex;
   align-items: center;
@@ -854,6 +888,50 @@
   text-transform: none;
 }
 
+.favoriteGate {
+  position: absolute;
+  z-index: 6;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 12px;
+  padding: 32px 24px;
+  background: #f5f3f5;
+  text-align: center;
+}
+
+.sceneFrame.favoriteSceneFrame {
+  height: auto;
+  min-height: 0;
+  overflow: visible;
+}
+
+.favoriteSceneFrame .favoriteGate {
+  position: static;
+  min-height: 330px;
+  box-sizing: border-box;
+}
+
+.favoriteGateIcon {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: #f7e8ed;
+  color: #8a0f2e;
+  font-size: 1.9rem;
+}
+
+.favoriteGate h2 { margin: 0; color: #18324b; font-size: clamp(1.2rem, 2vw, 1.7rem); }
+.favoriteGate p { max-width: 540px; margin: 0; color: #5f5960; font-size: .84rem; line-height: 1.6; }
+.favoriteGateActions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 8px; }
+.favoriteGateActions button { padding: 11px 17px; border: 1px solid #8a0f2e; border-radius: 8px; background: #8a0f2e; color: #fff; cursor: pointer; font: inherit; font-size: .76rem; font-weight: 800; }
+.favoriteGateActions button:hover { background: #a40d35; }
+.favoriteGateActions .favoriteGateSecondary { background: transparent; color: #8a0f2e; }
+.favoriteGateActions .favoriteGateSecondary:hover { background: #f7e8ed; }
+
 .emptyCategories {
   display: flex;
   justify-content: center;
@@ -1064,10 +1142,21 @@
 }
 
 .panelActions .shareAction {
-  grid-column: 1 / -1;
   border: 1px solid #c9a24a;
   background: #fff8e8;
   color: #6b4f18;
+}
+
+.panelActions .favoriteAction {
+  border: 1px solid #8a0f2e;
+  background: #fff;
+  color: #8a0f2e;
+}
+
+.panelActions .favoriteAction:hover,
+.panelActions .favoriteAction.favoriteActive {
+  background: #8a0f2e;
+  color: #fff;
 }
 
 .accessibleList {
@@ -1348,6 +1437,10 @@
   .brandBlock {
     justify-content: flex-start;
     flex-wrap: wrap;
+  }
+
+  .headerAccount {
+    margin-left: auto;
   }
 
   .headerNav {
@@ -1693,6 +1786,10 @@
     border-radius: 20px 20px 0 0;
   }
 
+  .panelActions {
+    grid-template-columns: 1fr;
+  }
+
   .cover {
     width: 180px;
     min-height: 255px;
@@ -1717,6 +1814,8 @@
 }
 
 @media (max-width: 480px) {
+  .accountUser { display: none; }
+
   .libraryShell {
     width: calc(100% - 16px);
     padding-top: 14px;

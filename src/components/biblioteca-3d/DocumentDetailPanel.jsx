@@ -14,7 +14,7 @@ function Icon({ children }) {
   );
 }
 
-export default function DocumentDetailPanel({ document, onClose, shareUrl }) {
+export default function DocumentDetailPanel({ document, onClose, shareUrl, isFavorite = false, onToggleFavorite, onOpenAuth }) {
   const [copied, setCopied] = useState(false);
 
   const shareDocument = async () => {
@@ -73,6 +73,14 @@ export default function DocumentDetailPanel({ document, onClose, shareUrl }) {
             <Icon><path d="M12 4v10M8 10l4 4 4-4" /><path d="M5 20h14" /></Icon>
             Descargar documento
           </a>
+          <button
+            type="button"
+            className={`${styles.favoriteAction} ${isFavorite ? styles.favoriteActive : ""}`}
+            onClick={onToggleFavorite}
+          >
+            <Icon><path d="m12 20-1.45-1.32C5.4 14.07 2 10.97 2 7.25 2 4.42 4.24 2.2 7.05 2.2c1.59 0 3.11.74 4.1 1.9.99-1.16 2.51-1.9 4.1-1.9C18.06 2.2 20.3 4.42 20.3 7.25c0 3.72-3.4 6.82-8.55 11.43L12 20Z" /></Icon>
+            {isFavorite ? "Quitar de favoritos" : onOpenAuth ? "Guardar en favoritos" : "Guardar favorito"}
+          </button>
           <button type="button" className={styles.shareAction} onClick={shareDocument}>
             <Icon><path d="M16 5 8 12l8 7" /><circle cx="18" cy="4" r="2" /><circle cx="6" cy="12" r="2" /><circle cx="18" cy="20" r="2" /></Icon>
             {copied ? "Enlace copiado" : "Compartir enlace"}
