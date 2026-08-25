@@ -7,7 +7,10 @@ import { CATEGORY_LABELS, LIBRARY_TAXONOMY, SUBCATEGORY_LABELS } from "@/config/
 import { libraryDocuments } from "@/data/libraryDocuments";
 import { MONTHLY_RECOMMENDATION } from "@/config/monthlyRecommendation";
 import { getMostConsulted, trackDocumentView } from "@/lib/analyticsApi";
+import { getCatalogChanges } from "@/lib/catalogApi";
+import { getMonthlyRecommendation } from "@/lib/recommendationApi";
 import { chunkBooks } from "@/utils/chunkBooks";
+import { mergeCatalogDocuments } from "@/utils/catalogDocuments";
 import { fuzzyIncludes, normalizeText, searchIncludes } from "@/utils/normalizeText";
 import BibliotecaDigitalLogo from "@/components/brand/BibliotecaDigitalLogo";
 import AuthPanel from "@/components/auth/AuthPanel";
@@ -72,12 +75,14 @@ function documentMatchesFilters(document, filters, ignoredFilters = []) {
 }
 
 export default function BibliotecaDigital3DPage({
-  documents = libraryDocuments,
+  documents: initialDocuments = libraryDocuments,
   initialCategory = "planes",
   heading,
   headingAccent,
   emptyTitle = "No hay documentos en este estante"
 }) {
+  const [catalogDocuments, setCatalogDocuments] = useState(initialDocuments);
+  const documents = catalogDocuments;
   const initialFilters = useMemo(() => defaultFilters(initialCategory), [initialCategory]);
   const [filters, setFilters] = useState(initialFilters);
   const [activeCategory, setActiveCategory] = useState(initialCategory);
@@ -91,12 +96,37 @@ export default function BibliotecaDigital3DPage({
   const [authMode, setAuthMode] = useState(null);
   const [mostConsulted, setMostConsulted] = useState([]);
   const [analyticsLoading, setAnalyticsLoading] = useState(true);
+  const [monthlyRecommendation, setMonthlyRecommendation] = useState(MONTHLY_RECOMMENDATION);
   const searchRef = useRef(null);
   const sceneRef = useRef(null);
   const tooltipPortal = useRef(null);
   const modeDropdownRef = useRef(null);
   const trackedViews = useRef(new Set());
   const { user, favorites, isFavorite, toggleFavorite } = useAuth();
+
+  useEffect(() => {
+    let active = true;
+    setCatalogDocuments(initialDocuments);
+    getCatalogChanges()
+      .then((result) => {
+        if (!active) return;
+        setCatalogDocuments(mergeCatalogDocuments(initialDocuments, result.documents, result.deletedIds));
+      })
+      .catch(() => {
+        // The static catalog is the resilient fallback when the API is offline.
+      });
+    return () => { active = false; };
+  }, [initialDocuments]);
+
+  useEffect(() => {
+    let active = true;
+    getMonthlyRecommendation()
+      .then((result) => active && setMonthlyRecommendation(result))
+      .catch(() => {
+        // Keep the versioned recommendation if the API is unavailable.
+      });
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     if (hasResetTokenInLocation()) setAuthMode("reset");
@@ -692,7 +722,7 @@ export default function BibliotecaDigital3DPage({
         documents={documents}
         mostConsulted={rankedDocuments}
         loading={analyticsLoading}
-        recommendation={MONTHLY_RECOMMENDATION}
+        recommendation={monthlyRecommendation}
         onSelectDocument={selectDocument}
       />
 

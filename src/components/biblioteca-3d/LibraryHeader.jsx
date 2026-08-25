@@ -33,6 +33,7 @@ export default function LibraryHeader({ onOpenAuth }) {
           {user ? (
             <>
               <span className={styles.accountUser} title={user.email}>Hola, {user.name.split(" ")[0]}</span>
+              {(user.isCatalogEditor || user.isRecommendationEditor) && <Link className={styles.accountButton} href="/panel/catalogo">Panel de control</Link>}
               <button type="button" className={styles.accountButton} onClick={logout}>Cerrar sesión</button>
             </>
           ) : (

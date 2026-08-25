@@ -18,7 +18,7 @@ export function adaptDocument(item, index) {
 
   const palette = COLORS[categoryKey];
   return {
-    id: `${categoryKey}-${item.booksIndex || index + 1}`,
+    id: item.id || item.document_id || `${categoryKey}-${item.booksIndex || index + 1}`,
     title: item.name,
     category: categoryKey,
     categoryKey,
