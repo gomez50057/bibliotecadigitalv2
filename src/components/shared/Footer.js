@@ -56,11 +56,8 @@ const Footer = () => {
             </div>
           </div>
 
-          <p>
-            <span>Coordinación General de Planeación y Proyectos</span>
-          </p>
-          <p>Dirección General de Desarrollo Regional y Metropolitano</p>
-          {/* <p><span>Unidad de Planeación y Prospectiva</span></p> */}
+          <p><span>Unidad de Planeación y Prospectiva</span></p>
+          <p><span>Coordinación General de Planeación y Proyectos</span></p>
           <p>cg.planeacion@hidalgo.gob.mx</p>
 
           <div className={styles.lineaFooter}></div>

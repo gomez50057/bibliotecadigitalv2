@@ -37,7 +37,12 @@ export default function LibraryHeader({ onOpenAuth }) {
               <button type="button" className={styles.accountButton} onClick={logout}>Cerrar sesión</button>
             </>
           ) : (
-            <button type="button" className={styles.accountButton} onClick={onOpenAuth}>Iniciar sesión</button>
+            <>
+              <button type="button" className={styles.accountButton} onClick={() => onOpenAuth("login")}>Iniciar sesión</button>
+              <button type="button" className={`${styles.accountButton} ${styles.registerButton}`} onClick={() => onOpenAuth("register")}>
+                Regístrate en la Biblioteca Digital
+              </button>
+            </>
           )}
         </div>
       </div>
@@ -51,6 +56,8 @@ export function LibraryFilters({
   categoryOptions,
   subcategoryOptions,
   years,
+  municipalityOptions,
+  onFilterChange,
   onQuickFilter,
   autocompleteDocuments,
   onSearchSelect,
@@ -63,11 +70,17 @@ export function LibraryFilters({
     ? autocompleteDocuments
       .filter((document) => searchIncludes(document.searchText, query) && normalizeText(document.title) !== query)
     : [];
-  const update = (key) => (event) => setFilters((current) => ({
-    ...current,
-    [key]: event.target.value,
-    ...(key === "category" ? { subcategory: "" } : {})
-  }));
+  const update = (key) => (event) => {
+    const value = event.target.value;
+    if (["category", "subcategory", "year"].includes(key)) {
+      onFilterChange({
+        [key]: value,
+        ...(key === "category" ? { subcategory: "" } : {})
+      });
+      return;
+    }
+    setFilters((current) => ({ ...current, [key]: value }));
+  };
 
   return (
     <div className={styles.filterPanel}>
@@ -102,8 +115,16 @@ export function LibraryFilters({
         )}
 
         <div className={styles.selectRow}>
+          <select
+            value={filters.municipality}
+            onChange={(event) => onFilterChange({ municipality: event.target.value })}
+            aria-label="Filtrar por municipio"
+          >
+            <option value="">Todos los municipios</option>
+            {municipalityOptions.map(({ key, label }) => <option key={key} value={key}>{label}</option>)}
+          </select>
           <select value={filters.category} onChange={update("category")} aria-label="Filtrar por categoría">
-            {allowAllCategories && <option value="">Todas las categorías</option>}
+            {(allowAllCategories || filters.municipality) && <option value="">Todas las categorías</option>}
             {categoryOptions.map((key) => <option key={key} value={key}>{CATEGORY_LABELS[key]}</option>)}
           </select>
           <select value={filters.subcategory} onChange={update("subcategory")} aria-label="Filtrar por subcategoría">

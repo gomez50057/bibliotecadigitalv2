@@ -86,6 +86,15 @@
 
 .accountButton:hover { background: #8a0f2e; color: #fff; }
 
+.registerButton {
+  background: #8a0f2e;
+  color: #fff;
+}
+
+.registerButton:hover {
+  background: #a40d35;
+}
+
 .brandBlock > div p,
 .brandBlock > div span,
 .brandBlock > div small {
@@ -261,7 +270,7 @@
 
 .selectRow {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 8px;
 }
 
@@ -467,6 +476,76 @@
   color: #d9852b;
   font-size: 1.8rem;
   font-weight: 300;
+}
+
+.registerCta {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: min(100%, 650px);
+  margin: 24px auto 0;
+  padding: 12px 18px;
+  border: 1px solid rgba(201, 162, 74, 0.32);
+  border-radius: 18px;
+  background: linear-gradient(110deg, rgba(255, 255, 255, 0.92), rgba(255, 250, 243, 0.82));
+  box-shadow: 0 8px 24px rgba(6, 26, 51, 0.07);
+  color: #061a33;
+  cursor: pointer;
+  text-align: left;
+  transition: transform 180ms ease, box-shadow 180ms ease, background 180ms ease;
+}
+
+.registerCta:hover {
+  background: linear-gradient(110deg, rgba(255, 255, 255, 0.98), rgba(255, 247, 236, 0.94));
+  box-shadow: 0 12px 28px rgba(6, 26, 51, 0.11);
+  transform: translateY(-2px);
+}
+
+.registerCta:focus-visible {
+  outline: 3px solid rgba(217, 133, 43, 0.55);
+  outline-offset: 3px;
+}
+
+.registerCta svg {
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  padding: 7px;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #a30e35, #74102d);
+  fill: none;
+  stroke: #fff;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
+}
+
+.registerCta > span:not(.registerCtaArrow) {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.registerCta strong {
+  color: #061a33;
+  font-size: 0.84rem;
+  line-height: 1.25;
+}
+
+.registerCta small {
+  color: #526272;
+  font-size: 0.72rem;
+  font-weight: 550;
+  line-height: 1.4;
+}
+
+.registerCtaArrow {
+  margin-left: auto;
+  color: #d9852b;
+  font-size: 1.65rem;
+  font-weight: 300;
+  line-height: 1;
 }
 
 .roomStats {
@@ -1370,6 +1449,10 @@
     grid-template-columns: 1fr 1fr;
   }
 
+  .registerCta {
+    width: 100%;
+  }
+
   .collectionLink {
     grid-column: 1 / -1;
   }
@@ -1440,7 +1523,14 @@
   }
 
   .headerAccount {
-    margin-left: auto;
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    margin-left: 0;
+  }
+
+  .headerAccount .accountButton {
+    text-align: center;
   }
 
   .headerNav {
@@ -1463,8 +1553,7 @@
     grid-template-columns: 1fr 1fr;
   }
 
-  .selectRow select:nth-child(3),
-  .selectRow select:nth-child(4) {
+  .selectRow select:last-child {
     grid-column: 1 / -1;
   }
 
@@ -1846,6 +1935,24 @@
   .roomFact {
     grid-template-columns: 44px 1fr;
     gap: 12px;
+  }
+
+  .registerCta {
+    gap: 10px;
+    margin-top: 18px;
+    padding: 11px 13px;
+  }
+
+  .registerCta strong {
+    font-size: 0.78rem;
+  }
+
+  .registerCta small {
+    font-size: 0.68rem;
+  }
+
+  .registerCtaArrow {
+    font-size: 1.35rem;
   }
 
   .roomFact svg {

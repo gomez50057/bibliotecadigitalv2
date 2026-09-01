@@ -5,6 +5,7 @@
   display: grid;
   place-items: center;
   padding: 20px;
+  overflow-y: auto;
   background: rgb(17 24 39 / 62%);
   backdrop-filter: blur(6px);
 }
@@ -12,12 +13,18 @@
 .panel {
   position: relative;
   width: min(100%, 450px);
+  max-height: calc(100dvh - 40px);
   padding: 34px;
+  overflow-y: auto;
   border: 1px solid #ead8bd;
   border-radius: 20px;
   background: #fffdf9;
   color: #18324b;
   box-shadow: 0 25px 80px rgb(16 28 47 / 28%);
+}
+
+.registerPanel {
+  width: min(100%, 700px);
 }
 
 .close {
@@ -42,14 +49,29 @@
 
 .panel h2 { margin: 9px 0 7px; font-size: clamp(1.5rem, 4vw, 2rem); }
 .intro { margin: 0 0 20px; color: #5e6875; font-size: .84rem; line-height: 1.55; }
+.benefits { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 18px; margin: -4px 0 20px; padding: 0; color: #526272; font-size: .74rem; line-height: 1.45; list-style: none; }
+.benefits li { position: relative; display: grid; gap: 3px; padding-left: 18px; }
+.benefits li strong { color: #18324b; font-size: .78rem; line-height: 1.3; }
+.benefits li span { color: #526272; font-weight: 400; }
+.benefits li::before { position: absolute; left: 0; top: .25em; width: 9px; height: 9px; border-radius: 50%; background: #a40d35; box-shadow: 0 0 0 3px #f8e9e9; content: ""; }
 .tabs { display: flex; gap: 6px; margin-bottom: 18px; border-bottom: 1px solid #eadfd6; }
 .tabs button, .link { border: 0; background: transparent; color: #7d1735; cursor: pointer; font: inherit; }
 .tabs button { padding: 9px 10px; font-size: .78rem; font-weight: 700; }
 .tabActive { border-bottom: 2px solid #a40d35 !important; }
 .form { display: grid; gap: 14px; }
 .form label { display: grid; gap: 6px; color: #35485e; font-size: .76rem; font-weight: 700; }
-.form input { min-height: 42px; padding: 9px 11px; border: 1px solid #d9c9c9; border-radius: 8px; background: #fff; color: #18324b; font: inherit; }
-.form input:focus { outline: 2px solid #d9a642; outline-offset: 1px; }
+.registerFields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.fullField { grid-column: 1 / -1; }
+.form input, .form select { min-height: 42px; padding: 9px 11px; border: 1px solid #d9c9c9; border-radius: 8px; background: #fff; color: #18324b; font: inherit; }
+.form input:focus, .form select:focus { outline: 2px solid #d9a642; outline-offset: 1px; }
+.passwordInputWrap { position: relative; display: flex; align-items: center; }
+.passwordInputWrap input { width: 100%; padding-right: 88px; }
+.passwordToggle { position: absolute; right: 7px; display: inline-flex; align-items: center; gap: 4px; padding: 5px 4px; border: 0; background: transparent; color: #7d1735; cursor: pointer; font: inherit; font-size: .68rem; font-weight: 700; line-height: 1; }
+.passwordToggle svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; }
+.passwordToggle:hover { color: #a40d35; }
+.passwordToggle:focus-visible { border-radius: 5px; outline: 2px solid #d9a642; outline-offset: 1px; }
+.form label small { color: #7a6d72; font-size: .68rem; font-weight: 500; }
+.passwordMismatch { color: #9b1c31 !important; }
 .submit { min-height: 44px; margin-top: 4px; border: 0; border-radius: 8px; background: #8a0f2e; color: white; cursor: pointer; font: inherit; font-weight: 800; }
 .submit:hover { background: #a40d35; }
 .submit:disabled { cursor: wait; opacity: .65; }
@@ -60,4 +82,7 @@
 
 @media (max-width: 480px) {
   .panel { padding: 28px 20px; }
+  .benefits { grid-template-columns: 1fr; }
+  .registerFields { grid-template-columns: 1fr; }
+  .fullField { grid-column: auto; }
 }

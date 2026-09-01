@@ -15,6 +15,7 @@ import { fuzzyIncludes, normalizeText, searchIncludes } from "@/utils/normalizeT
 import BibliotecaDigitalLogo from "@/components/brand/BibliotecaDigitalLogo";
 import AuthPanel from "@/components/auth/AuthPanel";
 import { useAuth } from "@/components/auth/AuthProvider";
+import ActionConfirmDialog from "@/components/catalog/ActionConfirmDialog";
 import DocumentDetailPanel from "./DocumentDetailPanel";
 import DocumentInsightsSection from "./DocumentInsightsSection";
 import LibraryHeader, { LibraryFilters } from "./LibraryHeader";
@@ -40,7 +41,7 @@ function clearResetTokenFromLocation() {
 }
 
 const CATEGORY_KEYS = Object.keys(LIBRARY_TAXONOMY);
-const defaultFilters = (category = "planes") => ({ query: "", category, subcategory: "", year: "", order: "recent", recent: false });
+const defaultFilters = (category = "planes") => ({ query: "", category, subcategory: "", municipality: "", year: "", order: "recent", recent: false });
 
 function ViewModeIcon({ mode }) {
   if (mode === "librero") return <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 20h16M5 20V5h4v15M10 20V3h4v17M15 20V7h4v13" /></svg>;
@@ -53,7 +54,7 @@ function latestYear(value) {
 }
 
 function documentSearchText(document) {
-  return normalizeText(document.title);
+  return normalizeText([document.title, document.municipality].filter(Boolean).join(" "));
 }
 
 function searchRank(document, query) {
@@ -69,6 +70,7 @@ function documentMatchesFilters(document, filters, ignoredFilters = []) {
   const query = normalizeText(filters.query);
 
   return (ignored.has("query") || !query || fuzzyIncludes(documentSearchText(document), query))
+    && (ignored.has("municipality") || !filters.municipality || document.municipalityKey === filters.municipality)
     && (ignored.has("category") || !filters.category || document.categoryKey === filters.category)
     && (ignored.has("subcategory") || !filters.subcategory || document.subcategory === filters.subcategory)
     && (ignored.has("year") || !filters.year || document.year === filters.year);
@@ -94,6 +96,7 @@ export default function BibliotecaDigital3DPage({
   const [compactMode, setCompactMode] = useState(false);
   const [showFavorites, setShowFavorites] = useState(false);
   const [authMode, setAuthMode] = useState(null);
+  const [pendingFilterChange, setPendingFilterChange] = useState(null);
   const [mostConsulted, setMostConsulted] = useState([]);
   const [analyticsLoading, setAnalyticsLoading] = useState(true);
   const [monthlyRecommendation, setMonthlyRecommendation] = useState(MONTHLY_RECOMMENDATION);
@@ -189,6 +192,17 @@ export default function BibliotecaDigital3DPage({
     [documents]
   );
 
+  const municipalityOptions = useMemo(() => {
+    const values = new Map();
+    documents.forEach((document) => {
+      const label = String(document.municipality || "").trim();
+      const key = document.municipalityKey || normalizeText(label);
+      if (!label || !key || key === "no aplica") return;
+      if (!values.has(key)) values.set(key, { key, label });
+    });
+    return [...values.values()].sort((a, b) => a.label.localeCompare(b.label, "es", { sensitivity: "base" }));
+  }, [documents]);
+
   const subcategoryOptions = useMemo(
     () => (LIBRARY_TAXONOMY[filters.category] || []).filter((subcategory) =>
       documents.some((document) =>
@@ -209,6 +223,8 @@ export default function BibliotecaDigital3DPage({
   const filtered = useMemo(() => {
     const query = normalizeText(filters.query);
     const result = documents.filter((document) => {
+      // La búsqueda por título es global: mientras haya texto, no se
+      // combinan los selectores de categoría, subcategoría, año o municipio.
       if (query) return searchIncludes(documentSearchText(document), query);
       return documentMatchesFilters(document, filters);
     });
@@ -248,13 +264,17 @@ export default function BibliotecaDigital3DPage({
         .map((document) => document.year);
       const nextYear = !current.year || nextYearOptions.includes(current.year) ? current.year : "";
 
-      if (nextCategory === current.category && nextSubcategory === current.subcategory && nextYear === current.year) {
+      const nextMunicipality = !current.municipality || municipalityOptions.some(({ key }) => key === current.municipality)
+        ? current.municipality
+        : "";
+
+      if (nextCategory === current.category && nextSubcategory === current.subcategory && nextYear === current.year && nextMunicipality === current.municipality) {
         return current;
       }
 
-      return { ...current, category: nextCategory, subcategory: nextSubcategory, year: nextYear };
+      return { ...current, category: nextCategory, subcategory: nextSubcategory, municipality: nextMunicipality, year: nextYear };
     });
-  }, [documents, filters.query, filters.category, filters.subcategory, filters.year]);
+  }, [documents, municipalityOptions, filters.query, filters.category, filters.subcategory, filters.municipality, filters.year]);
 
   useEffect(() => {
     setFilters(initialFilters);
@@ -284,6 +304,7 @@ export default function BibliotecaDigital3DPage({
     filters.query.trim(),
     filters.category,
     filters.subcategory,
+    filters.municipality,
     filters.year,
     filters.order !== initialFilters.order
   ].filter(Boolean).length;
@@ -360,6 +381,7 @@ export default function BibliotecaDigital3DPage({
       query: document.title,
       category: document.categoryKey,
       subcategory: "",
+      municipality: document.municipalityKey || "",
       year: ""
     };
     const query = normalizeText(document.title);
@@ -407,11 +429,55 @@ export default function BibliotecaDigital3DPage({
     selectDocument(directDocument, false);
   }, [documents, pageSize]);
 
-  const chooseCategory = (category) => {
+  const applyFilterChange = (change, { clearQuery = false } = {}) => {
+    const hasMunicipality = Object.prototype.hasOwnProperty.call(change, "municipality");
+    const hasCategory = Object.prototype.hasOwnProperty.call(change, "category");
     setShowFavorites(false);
-    setActiveCategory(category);
-    setFilters((current) => ({ ...current, category, subcategory: "" }));
-    focusScene();
+
+    if (hasMunicipality) {
+      const municipality = change.municipality;
+      setActiveCategory(municipality ? "" : change.category ?? initialFilters.category);
+      setActiveSubcategory("");
+      setPage(0);
+      setFilters((current) => ({
+        ...current,
+        ...change,
+        ...(clearQuery ? { query: "" } : {}),
+        category: municipality ? "" : (hasCategory ? change.category : (current.category || initialFilters.category)),
+        subcategory: ""
+      }));
+      focusScene();
+      return;
+    }
+
+    setFilters((current) => ({
+      ...current,
+      ...change,
+      ...(clearQuery ? { query: "" } : {}),
+      ...(hasCategory ? { subcategory: change.subcategory ?? "" } : {})
+    }));
+  };
+
+  const requestFilterChange = (change) => {
+    const filterKeys = ["category", "subcategory", "year", "municipality"];
+    const changesFilter = Object.keys(change).some((key) => filterKeys.includes(key));
+    if (isSearching && changesFilter) {
+      setPendingFilterChange(change);
+      return false;
+    }
+    applyFilterChange(change);
+    return true;
+  };
+
+  const confirmFilterChange = () => {
+    if (!pendingFilterChange) return;
+    const change = pendingFilterChange;
+    setPendingFilterChange(null);
+    applyFilterChange(change, { clearQuery: true });
+  };
+
+  const chooseCategory = (category) => {
+    if (requestFilterChange({ category, subcategory: "", municipality: "" })) focusScene();
   };
 
   const quickFilter = (value) => {
@@ -431,9 +497,7 @@ export default function BibliotecaDigital3DPage({
     const nextCategory = LIBRARY_TAXONOMY[activeCategory]?.includes(value)
       ? activeCategory
       : CATEGORY_KEYS.find((category) => LIBRARY_TAXONOMY[category].includes(value));
-    setActiveCategory(nextCategory || initialFilters.category);
-    setActiveSubcategory(value);
-    setFilters((current) => ({ ...current, category: nextCategory || initialFilters.category, subcategory: value }));
+    requestFilterChange({ category: nextCategory || initialFilters.category, subcategory: value, municipality: "" });
   };
 
   const openFavorites = () => {
@@ -462,7 +526,7 @@ export default function BibliotecaDigital3DPage({
 
   return (
     <main className={styles.page} ref={searchRef}>
-      <LibraryHeader onOpenAuth={() => setAuthMode("login")} />
+      <LibraryHeader onOpenAuth={(mode = "login") => setAuthMode(mode)} />
 
       <section className={styles.libraryShell}>
         <div className={styles.roomTopbar}>
@@ -489,6 +553,19 @@ export default function BibliotecaDigital3DPage({
               </div>
               <a className={styles.collectionLink} href="#coleccion">Explora la colección <span aria-hidden="true">→</span></a>
             </div>
+            {!user && (
+              <button type="button" className={styles.registerCta} onClick={() => setAuthMode("register")}>
+                <svg aria-hidden="true" viewBox="0 0 24 24">
+                  <circle cx="12" cy="8" r="3.2" />
+                  <path d="M5.5 20c.8-3.1 3-4.8 6.5-4.8s5.7 1.7 6.5 4.8M19 4v5M16.5 6.5h5" />
+                </svg>
+                <span>
+                  <strong>¡Regístrate y disfruta de múltiples beneficios!</strong>
+                  <small>Crea tu biblioteca personalizada, guarda favoritos y descubre contenido relevante.</small>
+                </span>
+                <span className={styles.registerCtaArrow} aria-hidden="true">→</span>
+              </button>
+            )}
           </div>
           <div className={styles.roomStats}>
             <div className={styles.documentCounter} aria-label={`${documents.length} documentos`}>
@@ -534,11 +611,13 @@ export default function BibliotecaDigital3DPage({
           categoryOptions={categoryOptions}
           subcategoryOptions={subcategoryOptions}
           years={years}
+          municipalityOptions={municipalityOptions}
+          onFilterChange={requestFilterChange}
           onQuickFilter={quickFilter}
           autocompleteDocuments={autocompleteDocuments}
           onSearchSelect={showSearchDocument}
           activeFilterCount={activeFilterCount}
-          allowAllCategories={!initialCategory}
+          allowAllCategories={!initialCategory || Boolean(filters.municipality)}
         />
 
         <nav id="coleccion" className={styles.categoryRail} aria-label="Categorías del acervo">
@@ -564,7 +643,7 @@ export default function BibliotecaDigital3DPage({
           <span>Subcategoría</span>
           <button
             className={!activeSubcategory ? styles.subcategoryActive : ""}
-            onClick={() => setFilters((current) => ({ ...current, subcategory: "" }))}
+            onClick={() => requestFilterChange({ subcategory: "" })}
           >
             Todas
           </button>
@@ -573,8 +652,7 @@ export default function BibliotecaDigital3DPage({
               key={subcategory}
               className={activeSubcategory === subcategory ? styles.subcategoryActive : ""}
               onClick={() => {
-                setFilters((current) => ({ ...current, subcategory }));
-                setPage(0);
+                requestFilterChange({ subcategory });
               }}
             >
               {SUBCATEGORY_LABELS[subcategory]}
@@ -717,6 +795,17 @@ export default function BibliotecaDigital3DPage({
       {authMode && (
         <AuthPanel mode={authMode} onModeChange={setAuthMode} onClose={closeAuthPanel} />
       )}
+
+      <ActionConfirmDialog
+        open={Boolean(pendingFilterChange)}
+        title="Limpia la búsqueda para cambiar filtros"
+        description="La búsqueda por título es global. Para aplicar categoría, subcategoría, año o municipio, primero limpia el texto del buscador."
+        confirmLabel="Limpiar y continuar"
+        cancelLabel="Cancelar"
+        variant="gold"
+        onCancel={() => setPendingFilterChange(null)}
+        onConfirm={confirmFilterChange}
+      />
 
       <DocumentInsightsSection
         documents={documents}

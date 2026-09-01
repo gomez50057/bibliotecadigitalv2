@@ -10,9 +10,30 @@ const COLORS = {
   reglamentos: ["#374151", "#4b5563", "#1f2937"]
 };
 
+function extractMunicipality(item) {
+  const explicitValue = item.municipio ?? item.municipality ?? item.municipalityName;
+  if (explicitValue !== undefined && explicitValue !== null && String(explicitValue).trim()) {
+    return String(explicitValue).trim();
+  }
+
+  // Los documentos municipales nuevos pueden llegar solo con su URL.
+  // Recuperamos la carpeta del municipio como respaldo para que el filtro
+  // siga funcionando en cambios publicados desde el panel editorial.
+  const source = String(item.pdfSrc ?? item.pdf_src ?? item.url ?? "");
+  const match = source.match(/INSTRUMENTOS(?:%20|\s)+POR(?:%20|\s)+MUNICIPIOS(?:%20|\s)+([^/?#]+)/i);
+  if (!match) return "";
+
+  try {
+    return decodeURIComponent(match[1].replace(/\+/g, " ")).trim();
+  } catch {
+    return match[1].trim();
+  }
+}
+
 export function adaptDocument(item, index) {
   const categoryKey = normalizeText(item.types?.[0]).replace(/\s+/g, "");
   const subcategory = normalizeText(item.subcategory || "inexistente");
+  const municipality = extractMunicipality(item);
   const valid = LIBRARY_TAXONOMY[categoryKey]?.includes(subcategory);
   if (!valid) return { pending: item, reason: `${categoryKey || "sin categoría"}/${subcategory}` };
 
@@ -23,6 +44,8 @@ export function adaptDocument(item, index) {
     category: categoryKey,
     categoryKey,
     subcategory,
+    municipality,
+    municipalityKey: normalizeText(municipality),
     year: String(item.año || "Sin año"),
     description: item.descriptionBook || "Documento de planeación.",
     type: "PDF",
