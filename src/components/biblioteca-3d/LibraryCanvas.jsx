@@ -322,8 +322,14 @@ function Book({ document, index, shelfIndex, shelfY, selected, onSelect, tooltip
   );
 }
 
-function Scene({ documents, activeCategory, selectedDocument, onSelect, tooltipPortal, showShelfLabels }) {
+function Scene({ documents, activeCategory, selectedDocument, onSelect, tooltipPortal, showShelfLabels, onReady }) {
   const shelfYPositions = shelfPositions(documents);
+
+  useEffect(() => {
+    const frame = window.requestAnimationFrame(() => onReady?.());
+    return () => window.cancelAnimationFrame(frame);
+  }, [onReady]);
+
   return (
     <>
       <mesh position={[0, 0, -1.15]}>

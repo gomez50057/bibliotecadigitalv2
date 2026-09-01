@@ -928,6 +928,30 @@
   text-transform: uppercase;
 }
 
+.loader {
+  inset: 50% auto auto 50%;
+  width: fit-content;
+  max-width: calc(100% - 40px);
+  height: auto;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  transform: translate(-50%, -50%);
+}
+
+.loaderMessage {
+  color: #7d1735;
+  font-size: 0.72rem;
+  font-weight: 650;
+  letter-spacing: 0.1em;
+  line-height: 1.4;
+  text-align: center;
+  text-transform: uppercase;
+}
+
 .emptyState {
   z-index: 5;
   justify-content: flex-start;
@@ -984,6 +1008,34 @@
   height: auto;
   min-height: 0;
   overflow: visible;
+}
+
+.sceneFrame.loadingSceneFrame {
+  height: auto;
+  min-height: 0;
+  padding: clamp(18px, 3vw, 32px);
+  overflow: hidden;
+}
+
+.loadingSceneFrame .loader {
+  position: relative;
+  inset: auto;
+  margin: 0 auto;
+  transform: none;
+}
+
+.loadingSceneFrame .canvas {
+  position: absolute;
+  inset: 0;
+  width: 1px !important;
+  height: 1px !important;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.loadingSceneFrame .mobileBooks,
+.loadingSceneFrame .pagination {
+  display: none !important;
 }
 
 .favoriteSceneFrame .favoriteGate {

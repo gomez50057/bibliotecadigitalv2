@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { AnimatePresence, motion } from "framer-motion";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CATEGORY_LABELS, LIBRARY_TAXONOMY, SUBCATEGORY_LABELS } from "@/config/taxonomy";
 import { libraryDocuments } from "@/data/libraryDocuments";
 import { MONTHLY_RECOMMENDATION } from "@/config/monthlyRecommendation";
@@ -96,6 +96,7 @@ export default function BibliotecaDigital3DPage({
   const [compactMode, setCompactMode] = useState(false);
   const [showFavorites, setShowFavorites] = useState(false);
   const [authMode, setAuthMode] = useState(null);
+  const [sceneLoading, setSceneLoading] = useState(false);
   const [pendingFilterChange, setPendingFilterChange] = useState(null);
   const [mostConsulted, setMostConsulted] = useState([]);
   const [analyticsLoading, setAnalyticsLoading] = useState(true);
@@ -299,6 +300,12 @@ export default function BibliotecaDigital3DPage({
   const show3D = render3D && !accessibleMode && !compactMode;
   const showCompact = compactMode;
   const showFavoriteGate = showFavorites && !user;
+  const markSceneReady = useCallback(() => setSceneLoading(false), []);
+
+  useEffect(() => {
+    setSceneLoading(show3D && !showFavoriteGate);
+  }, [show3D, showFavoriteGate]);
+
   const viewMode = compactMode ? "lista" : accessibleMode || !render3D ? "portadas" : "librero";
   const activeFilterCount = [
     filters.query.trim(),
@@ -660,8 +667,8 @@ export default function BibliotecaDigital3DPage({
           ))}
         </div>}
 
-        <div ref={sceneRef} className={`${styles.sceneFrame} ${!show3D ? styles.listSceneFrame : ""} ${showFavoriteGate ? styles.favoriteSceneFrame : ""}`}>
-          {show3D && !showFavoriteGate && <Loading3D />}
+        <div ref={sceneRef} className={`${styles.sceneFrame} ${!show3D ? styles.listSceneFrame : ""} ${showFavoriteGate ? styles.favoriteSceneFrame : ""} ${sceneLoading ? styles.loadingSceneFrame : ""}`}>
+          {sceneLoading && <Loading3D />}
           {show3D && !showFavoriteGate && (
             <LibraryCanvas
               documents={visibleDocuments}
@@ -670,6 +677,7 @@ export default function BibliotecaDigital3DPage({
               selectedDocument={selectedDocument}
               onSelect={selectDocument}
               tooltipPortal={tooltipPortal}
+              onReady={markSceneReady}
             />
           )}
           <div ref={tooltipPortal} className={styles.tooltipPortal} />
