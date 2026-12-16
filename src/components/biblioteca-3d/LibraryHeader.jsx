@@ -5,7 +5,6 @@ import LibraryTutorial from "./LibraryTutorial";
 import { usePathname } from "next/navigation";
 import BibliotecaDigitalLogo from "@/components/brand/BibliotecaDigitalLogo";
 import { isActivePath, MAIN_NAV_LINKS } from "@/config/navigation";
-import { CATEGORY_LABELS, SUBCATEGORY_LABELS } from "@/config/taxonomy";
 import { normalizeText, searchIncludes } from "@/utils/normalizeText";
 import { useAuth } from "@/components/auth/AuthProvider";
 import styles from "./BibliotecaDigital3D.module.css";
@@ -53,6 +52,7 @@ export default function LibraryHeader({ onOpenAuth }) {
 }
 
 export function LibraryFilters({
+  catalog: { categories: CATEGORY_LABELS, subcategories: SUBCATEGORY_LABELS },
   filters,
   setFilters,
   categoryOptions,
@@ -129,7 +129,7 @@ export function LibraryFilters({
             {(allowAllCategories || filters.municipality) && <option value="">Todas las categorías</option>}
             {categoryOptions.map((key) => <option key={key} value={key}>{CATEGORY_LABELS[key]}</option>)}
           </select>
-          <select value={filters.subcategory} onChange={update("subcategory")} aria-label="Filtrar por subcategoría">
+          <select disabled={!filters.category} value={filters.subcategory} onChange={update("subcategory")} aria-label="Filtrar por subcategoría">
             <option value="">Todas las subcategorías</option>
             {subcategoryOptions.map((key) => <option key={key} value={key}>{SUBCATEGORY_LABELS[key]}</option>)}
           </select>
@@ -152,7 +152,7 @@ export function LibraryFilters({
             {filterLabel}
           </span>
           <button className={filters.order === "recent" ? styles.chipActive : ""} onClick={() => onQuickFilter("recent")}>Más recientes</button>
-          {["nacional", "estatal", "municipales"].map((key) => (
+          {["nacional", "estatal", "municipales"].filter(key => SUBCATEGORY_LABELS[key]).map((key) => (
             <button
               key={key}
               className={filters.subcategory === key ? styles.chipActive : ""}

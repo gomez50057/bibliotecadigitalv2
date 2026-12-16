@@ -1,4 +1,8 @@
-import { LIBRARY_TAXONOMY } from "@/config/taxonomy";
+import { API_URL } from "@/lib/authApi";
+
+function mediaUrl(path) {
+  return path?.startsWith("/api/media/") ? API_URL + path.slice(4) : path;
+}
 import { normalizeText } from "./normalizeText";
 
 const COLORS = {
@@ -30,17 +34,19 @@ function extractMunicipality(item) {
   }
 }
 
-export function adaptDocument(item, index) {
+export function adaptDocument(item, index, catalog) {
   const categoryKey = normalizeText(item.types?.[0]).replace(/\s+/g, "");
   const subcategory = normalizeText(item.subcategory || "inexistente");
   const municipality = extractMunicipality(item);
-  const valid = LIBRARY_TAXONOMY[categoryKey]?.includes(subcategory);
-  if (!valid) return { pending: item, reason: `${categoryKey || "sin categoría"}/${subcategory}` };
-
-  const palette = COLORS[categoryKey];
+  const palette = COLORS[categoryKey] || COLORS.planes;
   return {
     id: item.id || item.document_id || `${categoryKey}-${item.booksIndex || index + 1}`,
     title: item.name,
+    hidden: Boolean(item.hidden),
+    draft: Boolean(item.draft),
+    verification: item.verification,
+    checkedAt: item.checkedAt,
+    updatedAt: item.updatedAt,
     category: categoryKey,
     categoryKey,
     subcategory,
@@ -49,22 +55,14 @@ export function adaptDocument(item, index) {
     year: String(item.año || "Sin año"),
     description: item.descriptionBook || "Documento de planeación.",
     type: "PDF",
-    url: item.pdfSrc,
+    url: mediaUrl(item.pdfSrc),
+    pdfSrc: item.pdfSrc,
+    coverSrc: item.coverSrc || "",
+    coverUrl: mediaUrl(item.coverSrc),
+    categoryLabel: catalog.categories[categoryKey],
+    subcategoryLabel: catalog.subcategories[subcategory],
     booksIndex: String(item.booksIndex || index + 1),
     tags: [categoryKey, subcategory, item.año].filter(Boolean),
     colorVariant: palette[index % palette.length]
   };
-}
-
-export function adaptDocuments(cards = []) {
-  const documents = [];
-  const pendingClassification = [];
-
-  cards.forEach((item, index) => {
-    const adapted = adaptDocument(item, index);
-    if (adapted.pending) pendingClassification.push(adapted);
-    else documents.push(adapted);
-  });
-
-  return { documents, pendingClassification };
 }

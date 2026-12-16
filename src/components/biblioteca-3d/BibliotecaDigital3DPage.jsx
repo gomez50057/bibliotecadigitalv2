@@ -3,14 +3,11 @@
 import dynamic from "next/dynamic";
 import { AnimatePresence, motion } from "framer-motion";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { CATEGORY_LABELS, LIBRARY_TAXONOMY, SUBCATEGORY_LABELS } from "@/config/taxonomy";
-import { libraryDocuments } from "@/data/libraryDocuments";
 import { MONTHLY_RECOMMENDATION } from "@/config/monthlyRecommendation";
 import { getMostConsulted, trackDocumentView } from "@/lib/analyticsApi";
-import { getCatalogChanges } from "@/lib/catalogApi";
+import { getCatalog } from "@/lib/catalogApi";
 import { getMonthlyRecommendation } from "@/lib/recommendationApi";
 import { chunkBooks } from "@/utils/chunkBooks";
-import { mergeCatalogDocuments } from "@/utils/catalogDocuments";
 import { fuzzyIncludes, normalizeText, searchIncludes } from "@/utils/normalizeText";
 import BibliotecaDigitalLogo from "@/components/brand/BibliotecaDigitalLogo";
 import AuthPanel from "@/components/auth/AuthPanel";
@@ -40,7 +37,6 @@ function clearResetTokenFromLocation() {
   window.history.replaceState(null, "", `${url.pathname}${url.search}`);
 }
 
-const CATEGORY_KEYS = Object.keys(LIBRARY_TAXONOMY);
 const defaultFilters = (category = "planes") => ({ query: "", category, subcategory: "", municipality: "", year: "", order: "recent", recent: false });
 
 function ViewModeIcon({ mode }) {
@@ -76,15 +72,28 @@ function documentMatchesFilters(document, filters, ignoredFilters = []) {
     && (ignored.has("year") || !filters.year || document.year === filters.year);
 }
 
-export default function BibliotecaDigital3DPage({
-  documents: initialDocuments = libraryDocuments,
+export default function BibliotecaDigital3DPage(props) {
+  const [catalog, setCatalog] = useState(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let active = true;
+    getCatalog().then(data => active && setCatalog(data)).catch(() => active && setFailed(true));
+    return () => { active = false; };
+  }, []);
+  if (failed) return <p role="alert">No se pudo cargar el catálogo. <button onClick={() => window.location.reload()}>Reintentar</button></p>;
+  if (!catalog) return <div className={styles.loadingSceneFrame}><Loading3D /></div>;
+  return <Library {...props} catalog={catalog} />;
+}
+
+function Library({
+  catalog,
   initialCategory = "planes",
   heading,
   headingAccent,
   emptyTitle = "No hay documentos en este estante"
 }) {
-  const [catalogDocuments, setCatalogDocuments] = useState(initialDocuments);
-  const documents = catalogDocuments;
+  const { documents, taxonomy: LIBRARY_TAXONOMY, categories: CATEGORY_LABELS, subcategories: SUBCATEGORY_LABELS } = catalog;
+  const CATEGORY_KEYS = Object.keys(LIBRARY_TAXONOMY);
   const initialFilters = useMemo(() => defaultFilters(initialCategory), [initialCategory]);
   const [filters, setFilters] = useState(initialFilters);
   const [activeCategory, setActiveCategory] = useState(initialCategory);
@@ -108,19 +117,6 @@ export default function BibliotecaDigital3DPage({
   const trackedViews = useRef(new Set());
   const { user, favorites, isFavorite, toggleFavorite } = useAuth();
 
-  useEffect(() => {
-    let active = true;
-    setCatalogDocuments(initialDocuments);
-    getCatalogChanges()
-      .then((result) => {
-        if (!active) return;
-        setCatalogDocuments(mergeCatalogDocuments(initialDocuments, result.documents, result.deletedIds));
-      })
-      .catch(() => {
-        // The static catalog is the resilient fallback when the API is offline.
-      });
-    return () => { active = false; };
-  }, [initialDocuments]);
 
   useEffect(() => {
     let active = true;
@@ -614,6 +610,7 @@ export default function BibliotecaDigital3DPage({
         </div>
 
         <LibraryFilters
+          catalog={catalog}
           filters={filters}
           setFilters={setFilters}
           categoryOptions={categoryOptions}
@@ -635,7 +632,7 @@ export default function BibliotecaDigital3DPage({
               className={activeCategory === category ? styles.categoryActive : ""}
               onClick={() => chooseCategory(category)}
             >
-              <span>0{index + 1}</span>{CATEGORY_LABELS[category]}
+              <span>{String(index + 1).padStart(2, "0")}</span>{CATEGORY_LABELS[category]}
             </button>
           ))}
           <button
@@ -644,7 +641,7 @@ export default function BibliotecaDigital3DPage({
             onClick={openFavorites}
             aria-current={showFavorites ? "page" : undefined}
           >
-            <span>07</span>Favoritos
+            <span>{String(categoryOptions.length + 1).padStart(2, "0")}</span>Favoritos
           </button>
         </nav>
 

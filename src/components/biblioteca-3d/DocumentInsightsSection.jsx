@@ -1,6 +1,6 @@
 "use client";
 
-import { CATEGORY_LABELS, SUBCATEGORY_LABELS } from "@/config/taxonomy";
+
 import styles from "./DocumentInsightsSection.module.css";
 
 function StarIcon() {
@@ -51,8 +51,8 @@ function PopularityDecoration() {
 }
 
 function DocumentCard({ document, rank, views, onSelect, showArrow = false }) {
-  const category = CATEGORY_LABELS[document.categoryKey] || "Documento";
-  const subcategory = SUBCATEGORY_LABELS[document.subcategory] || "Todas las subcategorías";
+  const category = document.categoryLabel || "Documento";
+  const subcategory = document.subcategoryLabel || "Todas las subcategorías";
 
   return (
     <button
