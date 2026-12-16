@@ -9,7 +9,7 @@ import { getCatalog } from "@/lib/catalogApi";
 import { getMonthlyRecommendation } from "@/lib/recommendationApi";
 import { chunkBooks } from "@/utils/chunkBooks";
 import { fuzzyIncludes, normalizeText, searchIncludes } from "@/utils/normalizeText";
-import BibliotecaDigitalLogo from "@/components/brand/BibliotecaDigitalLogo";
+import BookCover from "./BookCover";
 import AuthPanel from "@/components/auth/AuthPanel";
 import { useAuth } from "@/components/auth/AuthProvider";
 import ActionConfirmDialog from "@/components/catalog/ActionConfirmDialog";
@@ -18,6 +18,38 @@ import DocumentInsightsSection from "./DocumentInsightsSection";
 import LibraryHeader, { LibraryFilters } from "./LibraryHeader";
 import Loading3D from "./Loading3D";
 import styles from "./BibliotecaDigital3D.module.css";
+
+function shelfCapacity() {
+  if (typeof window === "undefined") return 2;
+  if (window.matchMedia("(min-width: 1041px) and (min-height: 551px) and (any-pointer: fine)").matches) return 12;
+  if (window.innerWidth >= 800) return 4;
+  return window.innerWidth >= 560 ? 3 : 2;
+}
+
+function TouchShelves({ shelves, showLabels, onSelect, capacity }) {
+  return (
+    <div className={styles.touchShelves} style={{ "--capacity": capacity }}>
+      {shelves.map((row) => (
+        <div key={row[0].id}>
+          {showLabels && (
+            <div className={styles.plaque}>
+              <strong>{row.every(d => d.categoryKey === row[0].categoryKey) ? row[0].categoryLabel : "Acervo mixto"}</strong>
+              {row.every(d => d.subcategory === row[0].subcategory) ? row[0].subcategoryLabel : "Todas las subcategorías"}
+            </div>
+          )}
+          <div className={styles.touchRow}>
+            {row.map(doc => (
+              <button type="button" key={doc.id} onClick={() => onSelect(doc)} title={doc.title}>
+                <BookCover item={doc} thumbnail />
+                <span className={styles.touchTitle}>{doc.title}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 const LibraryCanvas = dynamic(() => import("./LibraryCanvas"), {
   ssr: false,
@@ -98,11 +130,10 @@ function Library({
   const [filters, setFilters] = useState(initialFilters);
   const [activeCategory, setActiveCategory] = useState(initialCategory);
   const [activeSubcategory, setActiveSubcategory] = useState("");
-  const [page, setPage] = useState(0);
+  const [offset, setOffset] = useState(0);
   const [selectedDocument, setSelectedDocument] = useState(null);
-  const [render3D, setRender3D] = useState(false);
-  const [accessibleMode, setAccessibleMode] = useState(false);
-  const [compactMode, setCompactMode] = useState(false);
+  const [capacity, setCapacity] = useState(shelfCapacity);
+  const [viewMode, changeViewMode] = useState("librero");
   const [showFavorites, setShowFavorites] = useState(false);
   const [authMode, setAuthMode] = useState(null);
   const [sceneLoading, setSceneLoading] = useState(false);
@@ -157,11 +188,9 @@ function Library({
   };
 
   useEffect(() => {
-    const desktop = window.matchMedia("(min-width: 1041px)");
-    const sync = () => setRender3D(desktop.matches);
-    sync();
-    desktop.addEventListener("change", sync);
-    return () => desktop.removeEventListener("change", sync);
+    const sync = () => setCapacity(shelfCapacity());
+    window.addEventListener("resize", sync);
+    return () => window.removeEventListener("resize", sync);
   }, []);
 
   useEffect(() => {
@@ -175,7 +204,7 @@ function Library({
   useEffect(() => {
     setActiveCategory(filters.category);
     setActiveSubcategory(filters.subcategory);
-    setPage(0);
+    setOffset(0);
   }, [filters]);
 
   const isSearching = Boolean(filters.query.trim());
@@ -277,7 +306,7 @@ function Library({
     setFilters(initialFilters);
     setActiveCategory(initialCategory);
     setActiveSubcategory("");
-    setPage(0);
+    setOffset(0);
   }, [initialFilters, initialCategory, documents]);
 
   const activeDocuments = useMemo(() => {
@@ -293,8 +322,9 @@ function Library({
     );
   }, [documents, filtered, activeCategory, activeSubcategory, isSearching, showFavorites, favorites]);
 
-  const show3D = render3D && !accessibleMode && !compactMode;
-  const showCompact = compactMode;
+  const isShelf = viewMode === "librero";
+  const show3D = isShelf && capacity === 12;
+  const showCompact = viewMode === "lista";
   const showFavoriteGate = showFavorites && !user;
   const markSceneReady = useCallback(() => setSceneLoading(false), []);
 
@@ -302,7 +332,6 @@ function Library({
     setSceneLoading(show3D && !showFavoriteGate);
   }, [show3D, showFavoriteGate]);
 
-  const viewMode = compactMode ? "lista" : accessibleMode || !render3D ? "portadas" : "librero";
   const activeFilterCount = [
     filters.query.trim(),
     filters.category,
@@ -312,10 +341,6 @@ function Library({
     filters.order !== initialFilters.order
   ].filter(Boolean).length;
   const activeFilterText = `${activeFilterCount} ${activeFilterCount === 1 ? "filtro activo puede" : "filtros activos pueden"}`;
-  const changeViewMode = (nextMode) => {
-    setAccessibleMode(nextMode === "portadas");
-    setCompactMode(nextMode === "lista");
-  };
   const categoryCounts = useMemo(
     () => CATEGORY_KEYS.map((category) => ({
       key: category,
@@ -323,11 +348,14 @@ function Library({
     })),
     [documents]
   );
-  // ponytail: one page is one two-shelf block; mobile keeps the lighter list.
-  const pageSize = showCompact ? 50 : show3D ? 24 : 18;
+  const pageSize = isShelf ? 2 * capacity : showCompact ? 50 : 18;
   const pages = useMemo(() => chunkBooks(activeDocuments, pageSize), [activeDocuments, pageSize]);
+  const page = Math.min(Math.floor(offset / pageSize), Math.max(0, pages.length - 1));
   const visibleDocuments = pages[page] || [];
-  const shelves = useMemo(() => chunkBooks(pages[page] || [], 12), [pages, page]);
+  const shelves = useMemo(
+    () => isShelf ? chunkBooks(pages[page] || [], capacity) : [],
+    [isShelf, pages, page, capacity]
+  );
   const shareUrl = selectedDocument && typeof window !== "undefined"
     ? `${window.location.origin}${window.location.pathname}?doc=${encodeURIComponent(selectedDocument.id)}`
     : "";
@@ -335,6 +363,7 @@ function Library({
   useEffect(() => {
     const onKeyDown = (event) => {
       if (document.body.classList.contains("driver-active")) return;
+      if (authMode || (selectedDocument && event.key !== "Escape")) return;
       const target = event.target;
       if (target instanceof HTMLElement && target.matches("input, textarea, select, [contenteditable='true']")) return;
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
@@ -345,12 +374,12 @@ function Library({
         setSelectedDocument(null);
         clearDocumentUrl();
       }
-      if (event.key === "ArrowLeft") setPage((current) => Math.max(0, current - 1));
-      if (event.key === "ArrowRight") setPage((current) => Math.min(Math.max(0, pages.length - 1), current + 1));
+      if (event.key === "ArrowLeft") setOffset(Math.max(0, page - 1) * pageSize);
+      if (event.key === "ArrowRight") setOffset(Math.min(Math.max(0, pages.length - 1), page + 1) * pageSize);
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [pages.length]);
+  }, [page, pageSize, pages.length, selectedDocument, authMode]);
 
   const selectDocument = (document, updateUrl = true) => {
     setSelectedDocument(document);
@@ -402,7 +431,7 @@ function Library({
     setActiveCategory(document.categoryKey);
     setActiveSubcategory("");
     setFilters(searchFilters);
-    setPage(Math.floor(documentIndex / pageSize));
+    setOffset(documentIndex);
     selectDocument(document);
   };
 
@@ -416,7 +445,7 @@ function Library({
       const scene = sceneRef.current;
       if (!scene) return;
       const bounds = scene.getBoundingClientRect();
-      const target = window.scrollY + bounds.top + bounds.height / 2 - window.innerHeight / 2 - 190;
+      const target = window.scrollY + bounds.top + (show3D ? bounds.height / 2 - window.innerHeight / 2 - 190 : -82);
       window.scrollTo({ top: Math.max(0, target), behavior: "smooth" });
     });
   };
@@ -430,9 +459,9 @@ function Library({
     setActiveCategory(directDocument.categoryKey);
     setActiveSubcategory("");
     setFilters((current) => ({ ...current, category: directDocument.categoryKey, subcategory: "" }));
-    setPage(Math.max(0, Math.floor(categoryDocuments.findIndex((document) => document.id === documentId) / pageSize)));
+    setOffset(Math.max(0, categoryDocuments.findIndex((document) => document.id === documentId)));
     selectDocument(directDocument, false);
-  }, [documents, pageSize]);
+  }, [documents]);
 
   const applyFilterChange = (change, { clearQuery = false } = {}) => {
     const hasMunicipality = Object.prototype.hasOwnProperty.call(change, "municipality");
@@ -443,7 +472,7 @@ function Library({
       const municipality = change.municipality;
       setActiveCategory(municipality ? "" : change.category ?? initialFilters.category);
       setActiveSubcategory("");
-      setPage(0);
+      setOffset(0);
       setFilters((current) => ({
         ...current,
         ...change,
@@ -491,7 +520,7 @@ function Library({
       setFilters(initialFilters);
       setActiveSubcategory("");
       setActiveCategory(initialFilters.category);
-      setPage(0);
+      setOffset(0);
       return;
     }
     setShowFavorites(false);
@@ -508,7 +537,7 @@ function Library({
   const openFavorites = () => {
     setShowFavorites(true);
     setSelectedDocument(null);
-    setPage(0);
+    setOffset(0);
     focusScene();
   };
 
@@ -593,7 +622,7 @@ function Library({
                 </svg>
               </summary>
               <div className={styles.modeMenu}>
-                <button type="button" disabled={!render3D} onClick={(event) => { changeViewMode("librero"); event.currentTarget.closest("details")?.removeAttribute("open"); }}>
+                <button type="button" onClick={(event) => { changeViewMode("librero"); event.currentTarget.closest("details")?.removeAttribute("open"); }}>
                   <ViewModeIcon mode="librero" />
                   Modo Librero
                 </button>
@@ -729,20 +758,15 @@ function Library({
             </div>
           )}
 
-          {!showCompact && !showFavoriteGate && (
-            <div className={`${styles.mobileBooks} ${!show3D ? styles.lightBooks : ""}`} aria-label="Libros visibles">
+          {isShelf && !show3D && !showFavoriteGate && shelves.length > 0 && (
+            <TouchShelves shelves={shelves} capacity={capacity} showLabels={!showFavorites} onSelect={selectDocument} />
+          )}
+
+          {viewMode === "portadas" && !showFavoriteGate && (
+            <div className={styles.lightBooks} aria-label="Libros visibles">
               {visibleDocuments.map((document) => (
-                <button key={document.id} onClick={() => selectDocument(document)}>
-                  <span className={styles.mobileBookCover} style={{ "--book-color": document.colorVariant }}>
-                    <BibliotecaDigitalLogo compact className={styles.lightBookLogo} />
-                    <small>{document.year}</small>
-                    <strong
-                      title={document.title}
-                      style={{ fontSize: document.title.length > 120 ? "0.82rem" : document.title.length > 75 ? "1rem" : "1.18rem" }}
-                    >
-                      {document.title}
-                    </strong>
-                  </span>
+                <button key={document.id} aria-label={document.title} title={document.title} onClick={() => selectDocument(document)}>
+                  <BookCover item={document} thumbnail />
                 </button>
               ))}
             </div>
@@ -765,13 +789,13 @@ function Library({
           )}
 
           {!showFavoriteGate && <div className={`${styles.pagination} ${!show3D ? styles.listPagination : ""}`}>
-            <button disabled={page === 0} onClick={() => setPage((current) => Math.max(0, current - 1))} aria-label="Página anterior">
+            <button disabled={page === 0} onClick={() => setOffset(Math.max(0, page - 1) * pageSize)} aria-label="Página anterior">
               <svg aria-hidden="true" viewBox="0 0 24 24" className={styles.paginationIcon}>
                 <path d="m15 18-6-6 6-6" />
               </svg>
             </button>
-            <span>Página {page + 1} de {Math.max(pages.length, 1)}</span>
-            <button disabled={page >= pages.length - 1} onClick={() => setPage((current) => Math.min(pages.length - 1, current + 1))} aria-label="Página siguiente">
+            <span aria-live="polite" aria-atomic="true">Página {page + 1} de {Math.max(pages.length, 1)}</span>
+            <button disabled={page >= pages.length - 1} onClick={() => setOffset((page + 1) * pageSize)} aria-label="Página siguiente">
               <svg aria-hidden="true" viewBox="0 0 24 24" className={styles.paginationIcon}>
                 <path d="m9 18 6-6-6-6" />
               </svg>
@@ -779,14 +803,14 @@ function Library({
           </div>}
         </div>
 
-        <div className={styles.accessibleList}>
+        {show3D && <div className={styles.accessibleList}>
           <h2>Documentos visibles</h2>
           {visibleDocuments.map((document) => (
             <button key={document.id} onClick={() => selectDocument(document)}>
               {document.title}, {SUBCATEGORY_LABELS[document.subcategory]}, {document.year}
             </button>
           ))}
-        </div>
+        </div>}
       </section>
 
       <AnimatePresence>
