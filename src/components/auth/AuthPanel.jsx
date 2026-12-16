@@ -20,7 +20,7 @@ function clearResetTokenFromLocation() {
   window.history.replaceState(null, "", `${url.pathname}${url.search}`);
 }
 
-function PasswordInput({ value, onChange, autoComplete, ...inputProps }) {
+export function PasswordInput({ value, onChange, autoComplete, ...inputProps }) {
   const [visible, setVisible] = useState(false);
 
   return (
