@@ -1,18 +1,19 @@
 .overlay {
   position: fixed;
   inset: 0;
-  z-index: 2000;
+  z-index: 2147483646;
   display: grid;
   place-items: center;
   padding: 20px;
-  background: rgb(10 23 39 / 68%);
-  backdrop-filter: blur(9px);
+  background: rgb(10 23 39 / 28%);
+  backdrop-filter: blur(2px);
   animation: fadeIn .2s ease-out;
 }
 
 .dialog {
   position: relative;
-  width: min(100%, 470px);
+  width: min(100%, 430px);
+  min-width: 0;
   overflow: hidden;
   border: 1px solid rgb(255 255 255 / 76%);
   border-radius: 26px;
@@ -21,9 +22,9 @@
   animation: riseIn .25s cubic-bezier(.2, .8, .2, 1);
 }
 
-.topLine { height: 5px; background: linear-gradient(90deg, #8a0f2e, #d8a448 54%, #18324b); }
+.topLine { height: 5px; background: linear-gradient(90deg, #8a0f2e, #b12c45); }
 .danger .topLine { background: linear-gradient(90deg, #77112d, #c73b58); }
-.gold .topLine { background: linear-gradient(90deg, #a87525, #e2ba67, #8a0f2e); }
+.gold .topLine { background: linear-gradient(90deg, #a87525, #d4a857); }
 
 .content { padding: 30px 32px 28px; text-align: center; }
 .iconWrap {
@@ -50,7 +51,10 @@
 .actions button { min-width: 132px; border-radius: 11px; padding: 11px 17px; cursor: pointer; font: inherit; font-size: .77rem; font-weight: 850; transition: transform .16s ease, box-shadow .16s ease, background .16s ease; }
 .actions button:hover:not(:disabled) { transform: translateY(-1px); }
 .actions button:focus-visible { outline: 3px solid rgb(216 166 70 / 45%); outline-offset: 2px; }
-.actions button:disabled { cursor: wait; opacity: .58; }
+.actions button:disabled { cursor: not-allowed; opacity: .5; }
+.check { display: flex; align-items: center; gap: 10px; margin: 18px auto 0; padding: 12px; background: #fff4f3; color: #801b35; border-radius: 10px; cursor: pointer; font-size: .8rem; text-align: left; }
+.check input { width: 18px; height: 18px; flex: none; accent-color: #8a0f2e; }
+.dialog { max-height: 90dvh; overflow-y: auto; overflow-wrap: anywhere; }
 .cancelButton { border: 1px solid #dccfc4; background: #fff; color: #536270; }
 .cancelButton:hover:not(:disabled) { background: #f8f4ef; box-shadow: 0 4px 12px rgb(16 42 71 / 8%); }
 .confirmButton { border: 1px solid #8a0f2e; background: linear-gradient(135deg, #8a0f2e, #ad1b45); color: #fff; box-shadow: 0 8px 16px rgb(138 15 46 / 22%); }

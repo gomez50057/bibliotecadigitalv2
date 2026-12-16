@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useId } from "react";
+import { useEffect, useId, useState } from "react";
+import { createPortal } from "react-dom";
 import styles from "./ActionConfirmDialog.module.css";
 
 const icons = {
@@ -28,6 +29,7 @@ export default function ActionConfirmDialog({
   open,
   title,
   description,
+  checkLabel,
   confirmLabel = "Confirmar",
   cancelLabel = "Cancelar",
   variant = "accent",
@@ -36,6 +38,8 @@ export default function ActionConfirmDialog({
   onCancel
 }) {
   const titleId = useId();
+  const [checked, setChecked] = useState(false);
+  useEffect(() => { if (!open) setChecked(false); }, [open]);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -51,9 +55,9 @@ export default function ActionConfirmDialog({
     };
   }, [busy, onCancel, open]);
 
-  if (!open) return null;
+  if (!open || typeof document === "undefined") return null;
 
-  return (
+  return createPortal(
     <div className={styles.overlay} role="presentation" onMouseDown={(event) => event.target === event.currentTarget && !busy && onCancel()}>
       <section className={`${styles.dialog} ${styles[variant]}`} role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <div className={styles.topLine} />
@@ -62,14 +66,19 @@ export default function ActionConfirmDialog({
           <p className={styles.kicker}>Confirmación requerida</p>
           <h2 id={titleId}>{title}</h2>
           <p className={styles.description}>{description}</p>
+          {checkLabel && <label className={styles.check}>
+            <input type="checkbox" checked={checked} disabled={busy} onChange={event => setChecked(event.target.checked)} />
+            {checkLabel}
+          </label>}
           <div className={styles.actions}>
-            <button type="button" className={styles.cancelButton} onClick={onCancel} disabled={busy}>{cancelLabel}</button>
-            <button type="button" className={styles.confirmButton} onClick={onConfirm} disabled={busy} autoFocus>
+            <button type="button" className={styles.cancelButton} onClick={onCancel} disabled={busy} autoFocus>{cancelLabel}</button>
+            <button type="button" className={styles.confirmButton} onClick={onConfirm} disabled={busy || Boolean(checkLabel && !checked)}>
               {busy ? "Procesando…" : confirmLabel}
             </button>
           </div>
         </div>
       </section>
-    </div>
+    </div>,
+    document.body
   );
 }
