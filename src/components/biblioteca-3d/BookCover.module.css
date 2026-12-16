@@ -1,0 +1,134 @@
+.book {
+  display: block;
+  position: relative;
+  container-type: inline-size;
+  width: 100%;
+  aspect-ratio: .715;
+  border-radius: 4% 2% 2% 4% / 2% 1.2% 1.2% 2%;
+  background: var(--binding);
+  box-shadow: 0 2px 2px #25150955, 5px 12px 14px -5px #26170a54, 13px 20px 32px -8px #3e281739;
+  color: #fff;
+  --foil: #f1c174;
+  text-align: center;
+  isolation: isolate;
+}
+
+.book::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-linear-gradient(87deg, transparent 0 1px, #fff1 1px 2px),
+    repeating-linear-gradient(3deg, #0002 0 1px, transparent 1px 2px);
+  opacity: .65;
+  border-radius: inherit;
+}
+
+.book::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 1px 2px 3px #ffffff40, inset -2px -3px 4px #0005;
+  background: linear-gradient(90deg, #0008, #fff2 3%, #0003 6%, #0009 7.4%, #ffffff28 8.2%, transparent 10%, #fff1 86%, transparent);
+}
+
+.image {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+  object-fit: contain;
+  background: #fff;
+  border-radius: inherit;
+}
+
+.face {
+  position: absolute;
+  inset: 3.2% 4.1% 3.2% 11%;
+  border: 1px solid var(--foil);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 20% minmax(0, 1fr) 28%;
+  justify-items: center;
+  align-items: center;
+}
+
+.face::before, .face::after {
+  content: "";
+  position: absolute;
+  right: 105%;
+  top: 1%;
+  width: 8%;
+  height: 1.2%;
+  border-block: max(1px, .42cqw) solid var(--foil);
+}
+.face::after { top: auto; bottom: 1%; }
+
+.face .brand {
+  --logo-gap: 1.8cqw;
+  width: 88%;
+  justify-content: center;
+  filter: brightness(0) invert(1);
+}
+.face .brand img { min-width: 0; height: auto; width: 23%; }
+.face .brand img:first-child { width: 74%; }
+
+.lettering {
+  min-width: 0;
+  width: 94%;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 4cqw;
+  font-family: Georgia, "Times New Roman", serif;
+  overflow-wrap: anywhere;
+}
+
+.series {
+  font: 700 3.15cqw/1.25 Arial, sans-serif;
+  letter-spacing: .18em;
+  color: var(--foil);
+  text-transform: uppercase;
+}
+
+.title {
+  font-size: var(--title);
+  font-weight: bold;
+  line-height: 1.1;
+  text-wrap: balance;
+  text-shadow: 0 1px 2px #0009;
+}
+
+.year {
+  display: flex;
+  align-items: center;
+  font-size: 6.25cqw;
+  font-weight: bold;
+  color: var(--foil);
+  gap: 3cqw;
+}
+
+.year::before, .year::after {
+  content: "";
+  width: 9cqw;
+  height: 1px;
+  background: currentColor;
+}
+
+.engraving {
+  width: 100%;
+  height: 100%;
+  background: url("/img/grabados-categorias.png") var(--engraving) / 200% 300% no-repeat;
+  mix-blend-mode: screen;
+}
+
+.generic {
+  background-image: url("/img/grabados-informes-reglamentos.png");
+  background-size: 100% 214%;
+}
+
+.citizen {
+  background-image: url("/img/participacion-ciudadana.png");
+  background-size: contain;
+}
