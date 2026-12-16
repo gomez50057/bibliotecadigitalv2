@@ -368,6 +368,9 @@
 }
 
 .roomIntro {
+  --fact-icon: 54px;
+  --fact-gap: 16px;
+  --text-inset: calc(var(--fact-icon) + var(--fact-gap));
   flex: 1;
   min-width: 0;
   max-width: none;
@@ -377,7 +380,7 @@
 .roomEyebrow {
   display: flex;
   align-items: center;
-  gap: 26px;
+  gap: var(--fact-gap);
   color: #d9852b;
   font-size: 0.9rem;
   font-weight: 800;
@@ -388,17 +391,20 @@
 
 .roomEyebrow::before {
   content: "•••";
+  flex: 0 0 var(--fact-icon);
   letter-spacing: 0.55em;
 }
 
 .roomHeading {
   display: grid;
   width: fit-content;
-  margin: 22px 0 44px 82px;
+  margin: 22px 0 44px var(--text-inset);
   color: #10243b;
 }
 
 .roomHeading strong {
+  /* Compensa el espacio lateral de la B para alinear la tinta con la cursiva. */
+  margin-inline-start: -0.06em;
   font-size: clamp(4.7rem, 7vw, 7rem);
   font-weight: 850;
   letter-spacing: -0.06em;
@@ -430,17 +436,17 @@
 
 .roomFact {
   display: grid;
-  grid-template-columns: 54px 1fr;
+  grid-template-columns: var(--fact-icon) 1fr;
   align-items: center;
-  gap: 16px;
+  gap: var(--fact-gap);
   min-height: 84px;
   padding-right: 20px;
   border-right: 1px solid rgba(217, 133, 43, 0.45);
 }
 
 .roomFact svg {
-  width: 54px;
-  height: 54px;
+  width: var(--fact-icon);
+  height: var(--fact-icon);
   padding: 13px;
   border-radius: 50%;
   background: rgba(163, 14, 53, 0.07);
@@ -1657,6 +1663,10 @@
   }
 
   .roomHeading strong {
+    margin-inline-start: 0;
+  }
+
+  .roomHeading strong {
     font-size: clamp(3rem, 15vw, 4.5rem);
   }
 
@@ -1984,9 +1994,9 @@
     font-size: 1.85rem;
   }
 
-  .roomFact {
-    grid-template-columns: 44px 1fr;
-    gap: 12px;
+  .roomIntro {
+    --fact-icon: 44px;
+    --fact-gap: 12px;
   }
 
   .registerCta {
@@ -2008,8 +2018,6 @@
   }
 
   .roomFact svg {
-    width: 44px;
-    height: 44px;
     padding: 10px;
   }
 
