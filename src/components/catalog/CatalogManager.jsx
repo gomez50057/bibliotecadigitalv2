@@ -19,6 +19,7 @@ import ActionConfirmDialog from "./ActionConfirmDialog";
 import { createPortal } from "react-dom";
 import { API_URL } from "@/lib/authApi";
 import RecommendationManager from "./RecommendationManager";
+import BookCover, { CITIZEN_COVER } from "../biblioteca-3d/BookCover";
 import styles from "./CatalogManager.module.css";
 
 import { Bulk, Dashboard, Excel, Quality, Tree, status } from "./Editorial";
@@ -477,6 +478,19 @@ function Workspace({ user }) {
             const local = form[src].startsWith("/api/media/");
             return <div className={styles.source} key={key}>
               {pdf && <p className={styles.editorHint}>Elige una sola opción. Pega un enlace o sube un PDF. Para cambiar de opción, quita el PDF actual.</p>}
+              {!pdf && <label>Diseño de portada
+                <select value={form.coverSrc === CITIZEN_COVER ? "citizen" : "standard"}
+                  disabled={Boolean(form.cover || (form.coverSrc && form.coverSrc !== CITIZEN_COVER))}
+                  onChange={event => setForm({ ...form, coverSrc: event.target.value === "citizen" ? CITIZEN_COVER : "" })}>
+                  <option value="standard">Automática o personalizada</option>
+                  <option value="citizen">Participación ciudadana</option>
+                </select>
+              </label>}
+              {!pdf && form.coverSrc === CITIZEN_COVER ? (
+                <div style={{ width: "min(190px, 100%)", margin: "12px auto" }}>
+                  <BookCover item={{ coverSrc: CITIZEN_COVER, title: form.name.trim() || "Título del documento", year: form.year }} />
+                </div>
+              ) : <>
               <label>{pdf ? "Documento PDF (enlace)" : "Portada opcional"}
                 <input type="text" disabled={pdf && Boolean(form.pdf)} required={pdf && !form.pdf} readOnly={local} value={form[src]}
                   placeholder="Pega un enlace https:// o selecciona un archivo"
@@ -507,7 +521,10 @@ function Workspace({ user }) {
                 })}>Quitar {pdf ? "PDF" : "portada"}</button>
                 {pdf && <PdfPreview file={form.pdf} src={form.pdfSrc} />}
               </div>}
-              {!pdf && <small className={styles.fieldHint}>Al subir un PDF sin imagen se genera la portada a partir de la primera página.</small>}
+              {!pdf && <small className={styles.fieldHint}>{form.cover || form.coverSrc
+                ? "Quita la portada actual para elegir Participación ciudadana."
+                : "Al subir un PDF sin imagen se genera la portada a partir de la primera página."}</small>}
+              </>}
             </div>;
           })}
           <label className={styles.fieldWide}>
