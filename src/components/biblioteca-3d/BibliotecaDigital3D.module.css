@@ -794,44 +794,175 @@
   min-height: 0;
 }
 
+/* The perspective camera frames both shelves in the upper 85% of the scene. */
+.sceneFrame[data-shelves] {
+  container-type: inline-size;
+  height: auto;
+  min-height: 0;
+  border-radius: 24px;
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse at 50% 0%, #fffdf8 4%, transparent 67%),
+    radial-gradient(ellipse at 50% 88%, #fffcf7 16%, transparent 74%),
+    linear-gradient(90deg, #eee2d7, #f6eee4 22%, #f6eee4 78%, #eee2d7);
+  box-shadow: inset 0 0 0 1px #956a3926, inset 0 0 38px #68422516;
+}
+
+.sceneFrame[data-shelves]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(119deg, transparent 12%, #fff9 24%, transparent 25% 27%, #fff6 29%, transparent 38%),
+    url("/textures/wood/walnut-premium.webp") center / 640px;
+  opacity: .045;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+
+.sceneFrame[data-shelves]::after {
+  content: "";
+  position: absolute;
+  inset: 9px;
+  border: 1px solid #fff9;
+  border-radius: 17px;
+  pointer-events: none;
+}
+
 .canvas {
   position: relative;
   z-index: 3;
   width: 100% !important;
-  height: 1220px !important;
+  height: min(1220px, 99cqw) !important;
+  margin-bottom: max(-174px, -14cqw);
+}
+
+.sceneFrame[data-shelves="1"] .canvas {
+  margin-bottom: max(-652px, -52cqw);
+}
+
+.sceneFrame[data-shelves="0"] .canvas {
+  height: 400px !important;
+  margin-bottom: 0;
+  visibility: hidden;
+}
+
+.sceneFrame[data-shelves] .pagination {
+  inset: 0;
+  padding-inline: clamp(14px, 1.7cqw, 28px);
+}
+
+.sceneFrame[data-shelves] .pagination button {
+  width: clamp(44px, 4.5cqw, 56px);
+  height: clamp(44px, 4.5cqw, 56px);
+  border: 1px solid #fffc;
+  background: #ffffffb8;
+  box-shadow: inset 0 -2px 5px #874d3011, 0 6px 18px #53321b1a;
+  backdrop-filter: blur(10px);
+  transition: color .2s, background .2s, transform .2s;
+}
+
+.sceneFrame[data-shelves] .pagination button:hover:not(:disabled) {
+  background: #801937;
+  color: white;
+  transform: scale(1.05);
+}
+
+.sceneFrame[data-shelves] .pagination span {
+  bottom: 12px;
+  font-weight: 600;
+  color: #74253b;
+  font-size: .72rem;
+  background: #ffffffce;
 }
 
 .tooltipPortal {
   position: absolute;
   z-index: 20;
   inset: 0;
-  overflow: visible;
   pointer-events: none;
 }
 
 .bookTooltip {
-  width: 280px;
-  padding: 14px 16px;
-  border: 1px solid #d8b45e;
-  border-radius: 10px;
-  background: rgba(25, 12, 18, 0.97);
-  color: #fff;
-  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.48);
+  position: relative;
+  width: min(315px, 31cqw);
+  box-sizing: border-box;
+  padding: 17px 19px 14px;
+  border: 1px solid #fff;
+  border-radius: 16px;
+  background: rgb(255 252 246 / 96%);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 12px 38px #3319093d, 0 2px 6px #40241822;
+  color: #102942;
+  overflow-wrap: anywhere;
   pointer-events: none;
+}
+
+.bookTooltip::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: -10px;
+  transform: translateY(-50%);
+  border-block: 10px solid transparent;
+  border-right: 10px solid #fffaf3;
+}
+
+.bookTooltip[data-side="left"]::before {
+  left: auto;
+  right: -10px;
+  transform: translateY(-50%) rotate(180deg);
+}
+
+.tooltipMeta, .tooltipHint {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #811635;
+  font-size: .72rem;
+  font-weight: 700;
+}
+
+.tooltipMeta {
+  text-transform: uppercase;
+  letter-spacing: .08em;
+}
+
+.tooltipMeta svg {
+  width: 19px;
+  flex: none;
+}
+
+.tooltipMeta span {
+  margin-left: auto;
+  padding: 4px 8px;
+  background: #8516390d;
+  border-radius: 8px;
+  letter-spacing: normal;
+  white-space: nowrap;
 }
 
 .bookTooltip strong {
   display: block;
-  margin-bottom: 8px;
-  font-size: 0.85rem;
-  line-height: 1.4;
+  margin-block: 10px 6px;
+  font: 700 1.12rem/1.24 Georgia, serif;
 }
 
-.bookTooltip span {
-  color: #f0cf7b;
-  font-size: 0.67rem;
+.tooltipDetail {
+  color: #625552;
+  font-size: .76rem;
   line-height: 1.45;
-  text-transform: capitalize;
+}
+
+.tooltipHint {
+  margin-top: 14px;
+  border-top: 1px solid #ad834c4a;
+  padding-top: 9px;
+  justify-content: space-between;
+}
+
+.tooltipHint span {
+  font-size: 1.15rem;
 }
 
 .pagination {

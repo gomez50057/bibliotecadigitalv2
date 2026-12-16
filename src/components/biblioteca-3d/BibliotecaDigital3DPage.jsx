@@ -327,6 +327,7 @@ function Library({
   const pageSize = showCompact ? 50 : show3D ? 24 : 18;
   const pages = useMemo(() => chunkBooks(activeDocuments, pageSize), [activeDocuments, pageSize]);
   const visibleDocuments = pages[page] || [];
+  const shelves = useMemo(() => chunkBooks(pages[page] || [], 12), [pages, page]);
   const shareUrl = selectedDocument && typeof window !== "undefined"
     ? `${window.location.origin}${window.location.pathname}?doc=${encodeURIComponent(selectedDocument.id)}`
     : "";
@@ -666,12 +667,17 @@ function Library({
           ))}
         </div>}
 
-        <div ref={sceneRef} className={`${styles.sceneFrame} ${!show3D ? styles.listSceneFrame : ""} ${showFavoriteGate ? styles.favoriteSceneFrame : ""} ${sceneLoading ? styles.loadingSceneFrame : ""}`}>
+        <div
+          ref={sceneRef}
+          data-shelves={show3D && !showFavoriteGate && !sceneLoading ? shelves.length : undefined}
+          className={`${styles.sceneFrame} ${!show3D ? styles.listSceneFrame : ""} ${showFavoriteGate ? styles.favoriteSceneFrame : ""} ${sceneLoading ? styles.loadingSceneFrame : ""}`}
+        >
           {sceneLoading && <Loading3D />}
           {show3D && !showFavoriteGate && (
             <LibraryCanvas
-              documents={visibleDocuments}
-              activeCategory={activeCategory}
+              shelves={shelves}
+              page={page}
+              collection={pages}
               showShelfLabels={!showFavorites}
               selectedDocument={selectedDocument}
               onSelect={selectDocument}
