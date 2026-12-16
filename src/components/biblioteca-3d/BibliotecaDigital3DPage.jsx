@@ -337,6 +337,7 @@ export default function BibliotecaDigital3DPage({
 
   useEffect(() => {
     const onKeyDown = (event) => {
+      if (document.body.classList.contains("driver-active")) return;
       const target = event.target;
       if (target instanceof HTMLElement && target.matches("input, textarea, select, [contenteditable='true']")) return;
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
@@ -638,6 +639,7 @@ export default function BibliotecaDigital3DPage({
             </button>
           ))}
           <button
+            id="favoritos"
             className={showFavorites ? styles.categoryActive : styles.favoriteRailButton}
             onClick={openFavorites}
             aria-current={showFavorites ? "page" : undefined}

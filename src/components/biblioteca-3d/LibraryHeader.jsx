@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import LibraryTutorial from "./LibraryTutorial";
 import { usePathname } from "next/navigation";
 import BibliotecaDigitalLogo from "@/components/brand/BibliotecaDigitalLogo";
 import { isActivePath, MAIN_NAV_LINKS } from "@/config/navigation";
@@ -30,6 +31,7 @@ export default function LibraryHeader({ onOpenAuth }) {
           ))}
         </nav>
         <div className={styles.headerAccount}>
+          <LibraryTutorial />
           {user ? (
             <>
               <span className={styles.accountUser} title={user.email}>Hola, {user.name.split(" ")[0]}</span>
